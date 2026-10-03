@@ -1,7 +1,8 @@
-const CACHE_NAME = 'iekei-ramen-map-v4.3.1';
+const CACHE_NAME = 'iekei-ramen-map-v4.3.1-startup-fix';
 const APP_SHELL = [
   '/',
   '/manifest.json',
+  '/shops-bootstrap.bin',
   '/map-discovery-v2.css?v=4.3.1',
   '/map-discovery-v2.js?v=4.3.1'
 ];

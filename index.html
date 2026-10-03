@@ -6314,6 +6314,23 @@
       <div id="loading-status" style="font-size:12px;color:#9ca3af;margin-top:10px;min-height:18px;">準備中...</div>
     </div>
   </div>
+  <script>
+    // 初期化途中の通信・スクリプト障害でも、ローディング画面を永久表示しない。
+    window.setTimeout(() => {
+      const screen = document.getElementById('loading-screen');
+      const status = document.getElementById('loading-status');
+      if (!screen || screen.style.display === 'none' || screen.style.pointerEvents === 'none') return;
+      if (status) status.textContent = '読み込みに時間がかかっています';
+      if (screen.querySelector('[data-startup-reload]')) return;
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.dataset.startupReload = 'true';
+      button.textContent = 'もう一度読み込む';
+      button.style.cssText = 'margin-top:14px;padding:9px 16px;border:0;border-radius:8px;background:#d92745;color:#fff;font-size:14px;font-weight:700;cursor:pointer';
+      button.addEventListener('click', () => window.location.reload());
+      status?.parentElement?.appendChild(button);
+    }, 20000);
+  </script>
   
   <div id="public-shop-page" aria-hidden="true">
     <header class="psp-header">
@@ -13460,11 +13477,27 @@
       window.syncMapDiscoveryUpdatedAt?.();
     }
     
-    // APIからデータを読み込む
-    function loadBundledShopsSnapshot() {
-      const handler = window.webkit?.messageHandlers?.loadBundledShops;
-      if (!handler) return Promise.resolve(null);
+    // アプリ版はネイティブ側から、Web版は同梱スナップショットから先に店舗一覧を復元する。
+    // 最新APIの通信状況で起動画面を止めないための経路。
+    function parseBundledShopsSnapshot(bytes) {
+      const source = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+      if (source.length <= 32 || new TextDecoder().decode(source.slice(0, 4)) !== 'IKS1') {
+        throw new Error('同梱店舗データの形式が不正です');
+      }
+      if (!window.crypto?.subtle) throw new Error('この環境は同梱店舗データの復号に対応していません');
+      const partA = Uint8Array.from([72,83,121,182,108,32,21,132,202,84,134,63,69,83,141,147,109,186,126,137,232,165,67,99,174,248,231,113,249,65,0,185]);
+      const partB = Uint8Array.from([126,114,109,6,85,129,144,44,180,104,9,109,244,137,56,151,23,147,19,89,17,113,103,150,90,61,61,208,28,150,226,35]);
+      const keyBytes = Uint8Array.from(partA, (value, index) => value ^ partB[index]);
+      return crypto.subtle.importKey('raw', keyBytes, { name: 'AES-GCM' }, false, ['decrypt'])
+        .then(key => crypto.subtle.decrypt({ name: 'AES-GCM', iv: source.slice(4, 16), tagLength: 128 }, key, source.slice(16)))
+        .then(plainBytes => {
+          const payload = JSON.parse(new TextDecoder().decode(plainBytes));
+          if (!Array.isArray(payload.shops) || payload.shops.length < 900) throw new Error('同梱店舗データが不足しています');
+          return payload;
+        });
+    }
 
+    function loadNativeBundledShopsSnapshot(handler) {
       return new Promise(resolve => {
         let settled = false;
         const finish = value => {
@@ -13496,6 +13529,23 @@
 
         handler.postMessage('');
       });
+    }
+
+    async function loadWebBundledShopsSnapshot() {
+      const controller = new AbortController();
+      const timeoutId = window.setTimeout(() => controller.abort(), 3000);
+      try {
+        const response = await fetch('/shops-bootstrap.bin', { cache: 'force-cache', signal: controller.signal });
+        if (!response.ok) throw new Error(`同梱店舗データ HTTP ${response.status}`);
+        return await parseBundledShopsSnapshot(new Uint8Array(await response.arrayBuffer()));
+      } finally {
+        window.clearTimeout(timeoutId);
+      }
+    }
+
+    function loadBundledShopsSnapshot() {
+      const handler = window.webkit?.messageHandlers?.loadBundledShops;
+      return handler ? loadNativeBundledShopsSnapshot(handler) : loadWebBundledShopsSnapshot();
     }
 
     function base64ToBytes(value) {
