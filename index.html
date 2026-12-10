@@ -4841,7 +4841,7 @@
     #tab-feed {
       background: var(--ui-surface,#fbf3ef) !important;
     }
-    #tab-feed > div:first-child {
+    #tab-feed > .feed-toolbar {
       background: rgba(255,255,255,0.92) !important;
       border-bottom: 1px solid rgba(120, 72, 56, 0.10) !important;
       position: sticky;
@@ -6611,6 +6611,10 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
   }
   #shop-detail-modal #detail-name { background:transparent !important;text-shadow:none !important;-webkit-text-stroke:0 !important; }
   .feed-post-card .feed-shop-name { text-shadow:none !important;-webkit-text-stroke:0 !important; }
+  html:not(.ios-map-discovery) .bottom-nav {
+    background:var(--tab-paper);
+    border-top-color:var(--tab-rule);
+  }
   .bottom-nav .nav-item { color:#ded5ce !important; }
   .bottom-nav .nav-item.active { color:var(--tab-accent) !important; }
   #tab-mypage .mypage-account-card { background:transparent !important;color:var(--tab-muted) !important; }
@@ -6622,10 +6626,13 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
   #shop-detail-modal :is(h2,.section-title,.stat-value,#detail-name,.description) { color:var(--tab-ink) !important; }
   #shop-detail-modal :is(.detail-area-row,.detail-distance,#detail-kana,.stat-label,#detail-photo-count,#detail-note-inline) { color:var(--tab-muted) !important; }
   #shop-detail-modal :is(.close-btn,.share-btn,.btn-nav,.btn-want,.btn-favorite,.stat-card),
-  #shop-detail-modal #hours-section > div {
+  #shop-detail-modal #hours-section > div,
+  #public-shop-page :is(.psp-route-actions a,.psp-links a,.psp-photo-credit) {
     background:#35302d !important; color:var(--tab-ink) !important; border-color:var(--tab-rule) !important;
     box-shadow:none;
   }
+  #public-shop-page :is(.psp-lineage-tree-link,.psp-lineage-path button) { color:var(--tab-accent); }
+  #public-shop-page .psp-hours-row { border-bottom-color:var(--tab-rule); }
   #shop-detail-modal #detail-page-btn { color:var(--tab-accent) !important; }
   #shop-detail-modal :is(#detail-hours-today,#detail-hours-all) :is(div,span,strong) { color:var(--tab-ink) !important; border-color:var(--tab-rule) !important; }
   #shop-detail-modal :is(.btn-primary,.btn-want.active,.btn-favorite.active) { background:var(--tab-accent) !important;color:#321b15 !important; }
@@ -6804,8 +6811,7 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
   html.ios-native #public-shop-page :is(.psp-brand,.psp-today-hours,.psp-lineage-category) { color:var(--tab-ink); }
   html.ios-native #public-shop-page :is(.psp-reading,.psp-area,.psp-kicker,.psp-note,.psp-section p,
     .psp-stat span,.psp-history-row,.psp-lineage-arrow) { color:var(--tab-muted); }
-  html.ios-native #public-shop-page :is(.psp-map-back,.psp-lineage-tree-link,
-    .psp-lineage-path button) { color:var(--tab-accent); }
+  html.ios-native #public-shop-page .psp-map-back { color:var(--tab-accent); }
   html.ios-native #public-shop-page :is(.psp-section,.psp-map-tile,.psp-stat,.psp-history-row) {
     border-color:var(--tab-rule);
   }
@@ -6813,8 +6819,8 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
   html.ios-native #public-shop-page .psp-status.is-open { color:#79dfb8; }
   html.ios-native #public-shop-page .psp-status.is-soon { color:#ffcb83; }
   html.ios-native #public-shop-page .psp-status.is-closed { color:#ffafa6; }
-  html.ios-native #public-shop-page :is(.psp-share,.psp-heading-back,.psp-back,.psp-route-actions a,
-    .psp-links a,.psp-own,.psp-actions button,.psp-report,.psp-lineage,.psp-origin,.psp-photo-credit,
+  html.ios-native #public-shop-page :is(.psp-share,.psp-heading-back,.psp-back,
+    .psp-own,.psp-actions button,.psp-report,.psp-lineage,.psp-origin,
     .psp-photo,.psp-empty) {
     background:#35302d;
     border-color:var(--tab-rule);
@@ -25908,9 +25914,10 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
     window.WEB_DESKTOP_MAP_DISCOVERY = window.WEB_MAP_DISCOVERY && !tabletOrPhone
       && matchMedia('(hover: hover) and (pointer: fine)').matches;
     if (window.WEB_MAP_DISCOVERY) {
+      document.documentElement.classList.toggle('mobile-web-map', tabletOrPhone);
       const style = document.createElement('link');
       style.rel = 'stylesheet';
-      style.href = 'ios-map-discovery.css?v=20261210-desktop-tab-dock';
+      style.href = 'ios-map-discovery.css?v=20261211-web-map-credit';
       document.head.append(style);
     }
   </script>
@@ -25959,7 +25966,7 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
 <script>
   if (window.WEB_MAP_DISCOVERY) {
     const layout = document.createElement('script');
-    layout.src = 'ios-map-discovery.js?v=20261211-mobile-web-map';
+    layout.src = 'ios-map-discovery.js?v=20261211-mobile-web-map-restored';
     document.body.append(layout);
   }
 </script>
