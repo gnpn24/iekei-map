@@ -25903,8 +25903,9 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
     const tabletOrPhone = /Android|iPad|iPhone|iPod/i.test(navigator.userAgent)
       || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
     window.WEB_MAP_DISCOVERY = !isLineageEmbed && !window.IOS_UNIFIED_APP && !window.ANDROID_MAP_DISCOVERY
-      && !document.documentElement.matches('.ios-native, .android-native') && !tabletOrPhone
-      && /^(https?|file):$/.test(location.protocol)
+      && !document.documentElement.matches('.ios-native, .android-native')
+      && /^(https?|file):$/.test(location.protocol);
+    window.WEB_DESKTOP_MAP_DISCOVERY = window.WEB_MAP_DISCOVERY && !tabletOrPhone
       && matchMedia('(hover: hover) and (pointer: fine)').matches;
     if (window.WEB_MAP_DISCOVERY) {
       const style = document.createElement('link');
@@ -25958,7 +25959,7 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
 <script>
   if (window.WEB_MAP_DISCOVERY) {
     const layout = document.createElement('script');
-    layout.src = 'ios-map-discovery.js?v=20261210-list-entry';
+    layout.src = 'ios-map-discovery.js?v=20261211-mobile-web-map';
     document.body.append(layout);
   }
 </script>
