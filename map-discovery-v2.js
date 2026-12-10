@@ -2,6 +2,7 @@
   'use strict';
 
   const MODE_KEY = 'iekei-map-ui';
+  const ADAPTIVE_MAP_UI = window.IOS_UNIFIED_APP === true || window.ANDROID_MAP_DISCOVERY === true || window.WEB_MAP_DISCOVERY === true;
   const IS_JIRO_MODE = window.JIRO_INTEGRATED_MODE === true;
   const UNIFIED_MODE = window.ANDROID_UNIFIED_MODE || (IS_JIRO_MODE ? 'jiro' : 'iekei');
   const IS_JIRO_ONLY_MODE = UNIFIED_MODE === 'jiro';
@@ -20,6 +21,7 @@
     : IS_MIXED_MODE ? 'mixed-map-a-sort-v2' : 'iekei-map-a-sort';
   const JIRO_DEFAULT_CATEGORIES_KEY = 'jiro-map-a-default-categories';
   const CARD_MAP_BEHAVIOR_KEY = 'iekei-map-a-card-map-behavior';
+  const MAP_CLUSTER_PINS_KEY = 'ios-map-cluster-pins';
   const SHOP_SEARCH_HISTORY_KEY = 'iekei-map-a-shop-search-history';
   const MAP_VISITED_COLOR = '#c62828';
   const MAX_SHOP_SEARCH_HISTORY = 5;
@@ -33,7 +35,6 @@
   const CARD_ZOOM_OUT_MAX_STEPS = 2;
   const CARD_ZOOM_OUT_MIN_ZOOM = 9;
   const MAX_RAIL_SHOPS = 30;
-  const MAP_FOCUS_Y_RATIO = 0.43;
   const PLACE_SEARCH_DELAY = 360;
   const GOOGLE_PLACES_ENDPOINT = 'https://ggmfsnyhkrdoytbpvtxd.supabase.co/functions/v1/google-places';
   const SEARCH_HISTORY_STATE = 'mapDiscoverySearch';
@@ -55,9 +56,11 @@
     sort: readStoredValue(SORT_KEY, ['center', 'current', 'open', 'name'], 'center'),
     defaultCategories: readDefaultFilterCategories(),
     shopSearchSort: 'name',
-    // 検索画面の系統絞り込みは、マップの初期表示設定と分ける。
-    // null は全系統。配列は明示的に選択されている系統（空配列は選択なし）。
+    // Search edits are drafts. null restores saved defaults; all is explicit.
     shopSearchCategories: null,
+    shopSearchCategoryMode: 'default',
+    mobileQuickCategories: false,
+    mobileAllCategories: false,
     shopSearchNewOnly: false,
     shopSearchHistory: readShopSearchHistory(),
     cardMapBehavior: readStoredValue(CARD_MAP_BEHAVIOR_KEY, ['keep', 'zoomout'], 'zoomout'),
@@ -106,22 +109,56 @@
     railGestureStartScrollLeft: 0,
     railDragPointerId: null,
     railSettleTimer: 0,
+    railUserScrollPending: false,
     suppressRailUntil: 0,
     suppressCardClickUntil: 0,
     forceShopId: null,
+    initialListShopId: null,
+    locationCameraPending: false,
     warnedLongLabels: new Set(),
     cardPhotos: new Map(),
     cardPhotoLoading: new Set(),
     cardPhotoHydrated: new Set(),
-    detailPhotos: new Map(),
-    detailPhotoLoading: new Map(),
-    detailPhotoHydrated: new Set(),
     mapLabelsVisible: true,
+    mapClusterPins: readStoredValue(MAP_CLUSTER_PINS_KEY, ['on', 'off'], 'off') === 'on',
     mapColorMode: 'lineage'
+  };
+
+  // iPhone 版では地図本体を MapKit で描画する。表示設定と MapKit 上の
+  // カメラ移動を、既存の Leaflet ベースのカード UI と同じ状態に保つための橋渡し。
+  window.getDiscoveryNativeMapPresentation = () => ({
+    labelsVisible: state.mapLabelsVisible,
+    clusterPins: state.mapClusterPins,
+    colorMode: state.mapColorMode
+  });
+  window.prepareNativeMapCameraMove = (isZoom = false, userInitiated = true) => {
+    if (!map) return;
+    if (userInitiated && ADAPTIVE_MAP_UI && state.iosNowRequested) {
+      state.iosNowRequested = false;
+      state.sort = 'center';
+    }
+    if (userInitiated) {
+      cancelPendingShopCameraMove();
+      window.pauseLocationUpdatesForMapInteraction?.();
+    }
+    if (!isMapUiA()) return;
+    // MapKit の指操作は Leaflet の dragstart を通らない。以前の自動移動や
+    // 現在地追従を解除しないと、カード更新直後に中心が戻ってしまう。
+    window.clearTimeout(state.programmaticClearTimer);
+    state.programmaticMapMove = '';
+    state.zoomMoveEndPending = isZoom;
+    state.nativeCameraMovePending = true;
+    state.mapGestureSource = userInitiated ? (isZoom ? 'zoom' : 'user-pan') : 'programmatic';
+    state.mapGestureStartCenter = map.getCenter();
+    state.mapGestureStartZoom = map.getZoom();
+  };
+  window.completeNativeMapCameraMove = () => {
+    state.nativeCameraMovePending = false;
   };
 
   window.getDiscoverySelectedShopId = () => state.activeShopId;
   let mapShopLabels = {};
+  let mobilePinTouchTargets = null;
   let selectedShopIndicator = null;
   let labelSegmenter = null;
   try {
@@ -224,8 +261,20 @@
         <div class="map-a-layer-control">
           <button id="map-a-layer-trigger" class="map-a-layer-trigger" type="button" aria-label="マップの表示設定" aria-expanded="false">${icons.layers}</button>
           <section id="map-a-layer-panel" class="map-a-layer-panel" role="dialog" aria-label="マップの表示設定" hidden>
-            <div class="map-a-layer-panel-head"><strong>マップ表示</strong><button id="map-a-layer-close" type="button" aria-label="閉じる">${icons.close}</button></div>
+            <div class="map-a-layer-panel-head">
+              <strong>マップ表示</strong>
+              <button id="map-a-layer-close" type="button" aria-label="閉じる">${icons.close}</button>
+            </div>
+            ${window.IOS_APP_APPEARANCE ? `<label class="map-a-layer-appearance" for="map-a-appearance">
+              <strong>現在の外観</strong>
+              <select id="map-a-appearance">
+                <option value="system">端末に合わせる</option>
+                <option value="light">ライトモード</option>
+                <option value="dark">ダークモード</option>
+              </select>
+            </label>` : ''}
             <label class="map-a-layer-toggle-row" for="map-a-label-toggle"><span><strong>店名を表示</strong><small>マップ上の店名ラベル</small></span><input id="map-a-label-toggle" type="checkbox" checked><i aria-hidden="true"></i></label>
+            ${window.IOS_UNIFIED_APP ? '<label class="map-a-layer-toggle-row" for="map-a-cluster-toggle"><span><strong>近いピンをまとめる</strong><small>オンにすると広域表示でまとめます</small></span><input id="map-a-cluster-toggle" type="checkbox"><i aria-hidden="true"></i></label>' : ''}
             <div class="map-a-layer-color-setting">
               <span class="map-a-layer-setting-label">色分け</span>
               <div class="map-a-layer-segments" role="group" aria-label="マーカーの色分け">
@@ -235,7 +284,7 @@
             </div>
           </section>
         </div>
-        <div class="map-a-center-target" aria-hidden="true"><span>中心</span></div>
+        <div class="map-a-center-target" role="img" aria-label="地図の中心"><span>中心</span></div>
         <section class="map-a-card-region" aria-label="地図中心に近い店舗">
           <div class="map-a-card-head"><strong id="map-a-rail-heading">中心から近いお店</strong><span id="map-a-rail-position">0 / 0</span></div>
           <div id="map-a-card-rail" class="map-a-card-rail" tabindex="0"></div>
@@ -312,7 +361,7 @@
             <div class="map-a-control-group">
               <h2 class="map-a-control-title">表示する店舗</h2>
               <div class="map-a-choice-list map-a-quick-filter-list" role="group" aria-label="表示する店舗">
-                ${switchRow('map-a-filter-open', '営業中のみ', '今入れる店に絞る')}
+                ${switchRow('map-a-filter-open', '営業中', '今入れる店に絞る')}
                 ${switchRow('map-a-filter-want', '行きたい', '保存した候補だけ表示')}
                 ${switchRow('map-a-filter-favorite', 'お気に入り', 'お気に入りの店だけ表示')}
                 ${switchRow('map-a-filter-new', '新店舗', '検索画面と同じ新店舗だけ表示')}
@@ -388,6 +437,7 @@
         <div class="map-a-adjust-footer">
           <button id="map-a-reset" class="map-a-reset-button" type="button">リセット</button>
           <button id="map-a-apply" class="map-a-apply-button" type="button">完了・<span id="map-a-draft-count">0</span>店表示中</button>
+          <span class="map-a-adjust-updated-at map-a-adjust-footer-date"></span>
         </div>
       </aside>`;
   }
@@ -443,15 +493,23 @@
   function readDefaultFilterCategories() {
     if (IS_JIRO_ONLY_MODE) {
       try {
-        const stored = JSON.parse(localStorage.getItem(JIRO_DEFAULT_CATEGORIES_KEY) || '[]');
-        return Array.isArray(stored)
-          ? stored.map(value => value === '直系' ? '二郎' : value).filter(value => JIRO_CATEGORY_COLORS[value])
-          : [];
+        const stored = JSON.parse(localStorage.getItem(JIRO_DEFAULT_CATEGORIES_KEY) || 'null');
+        if (Array.isArray(stored)) return stored.map(value => value === '直系' ? '二郎' : value).filter(value => JIRO_CATEGORY_COLORS[value]);
+        const scoped = window.AndroidModeDataScope?.mode === 'jiro' ? window.getDefaultFilterCategories?.() : null;
+        return Array.isArray(scoped) ? [...scoped] : [];
       } catch (_) {
         return [];
       }
     }
     const categories = window.getDefaultFilterCategories?.();
+    if (IS_MIXED_MODE && !window.ANDROID_MAP_DISCOVERY && Array.isArray(categories)) {
+      let saved = null;
+      try { saved = JSON.parse(localStorage.getItem('iekei-default-filter-categories') || 'null'); } catch (_) {}
+      const hasSaved = Array.isArray(saved) && saved.every(value => typeof value === 'string');
+      const previousFactory = (window.getFactoryDefaultFilterCategories?.() || []).filter(value => value !== '壱系');
+      const legacyFamilyDefault = categories.length === previousFactory.length && categories.every(value => previousFactory.includes(value));
+      if (!hasSaved || legacyFamilyDefault) return [...new Set([...categories, ...Object.keys(JIRO_CATEGORY_COLORS)])];
+    }
     return Array.isArray(categories) ? [...categories] : [...(advancedFilterSettings?.categories || [])];
   }
 
@@ -473,17 +531,17 @@
       <button id="map-a-search-lineage-scrim" class="map-a-search-lineage-scrim" type="button" aria-label="系統の絞り込みを閉じる"></button>
       <aside id="map-a-search-lineage-panel" class="map-a-search-lineage-panel" role="dialog" aria-modal="true" aria-hidden="true" aria-label="系統で絞り込む">
         <div class="map-a-search-lineage-head">
-          <div><strong>系統で絞り込む</strong><span>複数の系統を選べます</span></div>
+          <div><strong>系統で絞り込む</strong><span>複数選択できます。選択解除で初期設定に戻ります</span></div>
           <button id="map-a-search-lineage-close" class="map-a-close-button" type="button" aria-label="閉じる">${icons.close}</button>
         </div>
         <div class="map-a-search-lineage-body">
-          <button class="map-a-search-lineage-all is-active" type="button" data-map-a-search-category-all aria-pressed="true">すべての系統</button>
+          <button class="map-a-search-lineage-all is-active" type="button" data-map-a-search-category-all aria-pressed="false">全系統を表示</button>
           ${renderGroup('iekei', IS_JIRO_ONLY_MODE ? '二郎系' : '家系')}
           ${IS_JIRO_ONLY_MODE ? '' : renderGroup('isse', '壱系')}
           ${IS_MIXED_MODE ? renderGroup('jiro', '二郎系') : ''}
         </div>
         <div class="map-a-search-lineage-footer">
-          <button id="map-a-search-lineage-reset" class="map-a-reset-button" type="button">すべて表示</button>
+          <button id="map-a-search-lineage-reset" class="map-a-reset-button" type="button">初期設定に戻す</button>
           <button id="map-a-search-lineage-done" class="map-a-apply-button" type="button">完了</button>
         </div>
       </aside>`;
@@ -508,12 +566,36 @@
     return new Set(stored.length ? stored : getAllAdjustCategoryValues());
   }
 
+  function getMapCategoryMode() {
+    return state.mobileAllCategories ? 'all' : state.mobileQuickCategories ? 'selected' : 'default';
+  }
+
+  function setMapCategorySelection(mode, categories = []) {
+    const allValues = getAllAdjustCategoryValues();
+    const selected = allValues.filter(value => categories.includes(value));
+    if (mode === 'selected' && !selected.length) mode = 'default';
+    state.mobileQuickCategories = mode === 'selected';
+    state.mobileAllCategories = mode === 'all';
+    advancedFilterSettings.noCategories = false;
+    advancedFilterSettings.categories = mode === 'default' ? readDefaultFilterCategories()
+      : mode === 'all' ? [] : selected;
+  }
+
   function storeAdjustCategorySelection(selected) {
     const allValues = getAllAdjustCategoryValues();
-    advancedFilterSettings.noCategories = selected.size === 0;
-    advancedFilterSettings.categories = allValues.length > 0 && allValues.every(value => selected.has(value))
-      ? []
-      : allValues.filter(value => selected.has(value));
+    setMapCategorySelection(selected.size && allValues.every(value => selected.has(value)) ? 'all' : 'selected', [...selected]);
+    syncAppliedSearchCategories();
+  }
+
+  function syncAppliedSearchCategories() {
+    const mode = state.searchResultMode;
+    if (!mode?.active) return;
+    mode.categories = [...getEffectiveAdjustCategorySelection()];
+    mode.categoryMode = getMapCategoryMode();
+    mode.categorySummary = getShopSearchCategorySummary(new Set(mode.categories), mode.categoryMode);
+    mode.shopIds = getSearchResultShopIds(mode.query, mode);
+    mode.totalCount = mode.shopIds.length;
+    syncSearchResultModeControls();
   }
 
   function escapeMarkup(value) {
@@ -549,12 +631,24 @@
     if (!root || root.dataset.bound === 'true') return;
     root.dataset.bound = 'true';
 
+    const openSearchFromUserGesture = event => {
+      if (event.target.closest('[data-map-a-search-result-clear]')) {
+        clearSearchResultMode();
+        return;
+      }
+      openSearchSurface({ fromUserGesture: true });
+    };
+    // iOSのWKWebViewでは、click後のfocusではソフトキーボードが出ないことがある。
+    // 指が触れた瞬間に検索画面を開いてfocusすることで、OSがユーザー操作として扱う。
+    document.getElementById('map-a-search-trigger')?.addEventListener('pointerdown', openSearchFromUserGesture);
     document.getElementById('map-a-search-trigger')?.addEventListener('click', event => {
       if (event.target.closest('[data-map-a-search-result-clear]')) {
         clearSearchResultMode();
         return;
       }
-      openSearchSurface();
+      if (!document.getElementById('map-a-search-surface')?.classList.contains('is-open')) {
+        openSearchFromUserGesture(event);
+      }
     });
     document.getElementById('map-a-open-toggle')?.addEventListener('click', toggleOpenOnlyImmediately);
     document.getElementById('map-a-location-trigger')?.addEventListener('click', handleCurrentLocationClick);
@@ -575,9 +669,30 @@
     document.getElementById('map-a-color-legend-items')?.addEventListener('click', handleLegendCategoryClick);
     document.getElementById('map-a-layer-trigger')?.addEventListener('click', toggleMapLayerPanel);
     document.getElementById('map-a-layer-close')?.addEventListener('click', closeMapLayerPanel);
+    // Keep panel controls usable, but dismiss before another action runs.
+    document.addEventListener('pointerdown', event => {
+      const panel = document.getElementById('map-a-layer-panel');
+      if (!panel?.hidden && !event.target.closest?.('.map-a-layer-control')) closeMapLayerPanel();
+    }, { capture: true, passive: true });
+    window.closeMapLayerPanel = closeMapLayerPanel;
+
+    const appearance = document.getElementById('map-a-appearance');
+    if (appearance) {
+      appearance.value = window.IOS_APP_APPEARANCE;
+      appearance.addEventListener('change', () => {
+        window.IOS_APP_APPEARANCE = appearance.value;
+        window.webkit?.messageHandlers?.setIOSAppAppearance?.postMessage(appearance.value);
+      });
+    }
     document.getElementById('map-a-label-toggle')?.addEventListener('change', event => {
       state.mapLabelsVisible = !!event.target.checked;
       syncMapShopLabels();
+      window.syncNativeMapFilter?.();
+    });
+    document.getElementById('map-a-cluster-toggle')?.addEventListener('change', event => {
+      state.mapClusterPins = !!event.target.checked;
+      try { localStorage.setItem(MAP_CLUSTER_PINS_KEY, state.mapClusterPins ? 'on' : 'off'); } catch (_) {}
+      window.syncNativeMapFilter?.();
     });
     document.querySelectorAll('[data-map-a-color-mode]').forEach(button => {
       button.addEventListener('click', () => setMapColorMode(button.dataset.mapAColorMode));
@@ -594,6 +709,12 @@
     rail?.addEventListener('lostpointercapture', cancelRailGesture, { passive: true });
     rail?.addEventListener('scroll', handleRailScroll, { passive: true });
     rail?.addEventListener('scrollend', handleRailScrollEnd, { passive: true });
+    rail?.addEventListener('wheel', event => {
+      if (!event.deltaX && !event.shiftKey) return;
+      window.clearTimeout(state.railSettleTimer);
+      state.railUserScrollPending = true;
+      state.suppressRailUntil = 0;
+    }, { passive: true });
     rail?.addEventListener('click', handleRailClick);
     rail?.addEventListener('keydown', event => {
       if (event.target !== rail || (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight')) return;
@@ -606,7 +727,6 @@
     document.getElementById('map-a-search-back')?.addEventListener('click', closeSearchSurface);
     const searchInput = document.getElementById('map-a-search-input');
     searchInput?.addEventListener('input', () => {
-      if (state.searchResultMode?.active && !searchInput.value.trim()) clearSearchResultMode();
       if (state.searchTab === 'places') schedulePlaceSearch();
       else {
         cancelPlaceSearch(false);
@@ -628,7 +748,6 @@
     document.getElementById('map-a-search-clear')?.addEventListener('click', () => {
       if (!searchInput) return;
       searchInput.value = '';
-      if (state.searchResultMode?.active) clearSearchResultMode();
       cancelPlaceSearch(true);
       cancelGoogleSearch(true);
       state.googleExpanded = false;
@@ -652,7 +771,7 @@
     document.querySelectorAll('[data-map-a-search-category-group]').forEach(button => {
       button.addEventListener('click', () => toggleShopSearchCategoryGroup(button.dataset.mapASearchCategoryGroup));
     });
-    document.querySelector('[data-map-a-search-category-all]')?.addEventListener('click', resetShopSearchCategories);
+    document.querySelector('[data-map-a-search-category-all]')?.addEventListener('click', showAllShopSearchCategories);
     document.addEventListener('click', event => {
       if (!event.target.closest('.map-a-result-more')) closeSearchResultMenus();
     });
@@ -727,6 +846,10 @@
         }
         ensureSearchResultMarkers();
         ensureForcedMarker();
+        if (document.documentElement.classList.contains('ios-duo-map-list')) ensureForcedMarker(state.initialListShopId);
+        // クラシック側の updateMarkers は補完マーカー追加前に native へ送るため、
+        // 実際に表示する店舗IDをここで再同期する。
+        window.syncNativeMapFilter?.();
         installMapHooks();
         decorateCurrentMarkers();
         applyMapLayerMarkerStyles();
@@ -755,8 +878,14 @@
         const shop = findShop(shopId);
         if (!shop || !map) return;
         state.forceShopId = shop.id;
+        ensureForcedMarker();
         renderRail({ preserveActive: true, scrollToShopId: shop.id });
         selectMapShop(shop.id);
+        if (ADAPTIVE_MAP_UI) {
+          if (window.isIOSMapGestureActive?.()) { revealIOSMapShop(shop.id); return; }
+          window.restoreIOSMapControls?.();
+          if (!options.centerOnTarget) { revealIOSMapShop(shop.id); return; }
+        }
         if (options.centerOnTarget) {
           markProgrammaticMapMove('external-focus-center');
           setMapViewAtFocus([Number(shop.lat), Number(shop.lng)], map.getZoom(), { animate: true });
@@ -786,12 +915,19 @@
     map.on('zoomstart', handleMapZoomStart);
     map.on('zoomend', handleMapZoomEnd);
     map.on('moveend', handleMapMoveEnd);
+    if (window.ANDROID_MAP_DISCOVERY) {
+      map.on('resize', () => scheduleRailRefresh({ preserveActive: true }));
+    }
     map.on('dragstart', handleMapDragStart);
   }
 
   function handleMapZoomStart() {
+    // MapKit の連続ズームを Leaflet に反映する際は、ユーザーの拡大操作として扱わない。
+    if (state.nativeCameraMovePending) return;
     if (locationCameraMoveInProgress) return;
+    cancelPendingShopCameraMove();
     window.clearTimeout(state.mapMoveTimer);
+    if (ADAPTIVE_MAP_UI && map.touchZoom?._zooming) window.beginIOSMapInteraction?.();
     state.mapGestureSource = 'zoom';
     state.mapGestureStartCenter = null;
     state.mapGestureStartZoom = null;
@@ -807,6 +943,12 @@
   }
 
   function handleMapDragStart() {
+    cancelPendingShopCameraMove();
+    if (ADAPTIVE_MAP_UI) window.beginIOSMapInteraction?.();
+    if (ADAPTIVE_MAP_UI && state.iosNowRequested) {
+      state.iosNowRequested = false;
+      state.sort = 'center';
+    }
     window.clearTimeout(state.mapMoveTimer);
     state.mapGestureSource = 'user-pan';
     state.mapGestureStartCenter = map?.getCenter?.() || null;
@@ -816,7 +958,12 @@
   }
 
   function handleMapMoveEnd() {
+    if (ADAPTIVE_MAP_UI && !state.nativeCameraMovePending) window.endIOSMapInteraction?.();
     syncMapShopLabels();
+    if (ADAPTIVE_MAP_UI) updateRailHeader();
+    if (state.nativeCameraMovePending) {
+      state.nativeCameraMovePending = false;
+    }
 
     if (state.zoomMoveEndPending) {
       state.zoomMoveEndPending = false;
@@ -855,18 +1002,22 @@
 
     window.clearTimeout(state.mapMoveTimer);
     state.mapMoveTimer = window.setTimeout(() => {
+      if (ADAPTIVE_MAP_UI && state.pendingIOSMapShop) {
+        renderRail({ preserveActive: true, scrollToShopId: state.pendingIOSMapShop.id });
+        return;
+      }
       releaseForcedShopMarker();
       renderRail({ selectFirst: true, resetScroll: true });
     }, 210);
   }
 
-  function ensureForcedMarker() {
-    if (!isMapUiA() || !map || typeof L === 'undefined' || !state.forceShopId || markers?.[state.forceShopId]) return;
-    const shop = findShop(state.forceShopId);
+  function ensureForcedMarker(id = state.forceShopId) {
+    if (!isMapUiA() || !map || typeof L === 'undefined' || !id || markers?.[id]) return;
+    const shop = findShop(id);
     if (!shop || !Number.isFinite(Number(shop.lat)) || !Number.isFinite(Number(shop.lng))) return;
     const categoryColor = getMapLayerMarkerColor(shop);
     const marker = L.circleMarker([Number(shop.lat), Number(shop.lng)], {
-      radius: String(selectedMapShopId) === String(shop.id) ? 11 : 9,
+      radius: String(selectedMapShopId) === String(shop.id) ? 11 : ADAPTIVE_MAP_UI ? 8 : 9,
       color: state.mapColorMode === 'visit' ? '#25211f' : '#ffffff',
       weight: String(selectedMapShopId) === String(shop.id) ? 4 : 2,
       opacity: 1,
@@ -874,6 +1025,8 @@
       fillOpacity: 1
     }).addTo(map);
     marker.__mapDiscoveryForced = true;
+    marker.__mapDiscoveryBound = true;
+    marker.on('click', () => selectShopFromMapMarker(shop.id));
     markers[shop.id] = marker;
     markerHalos[shop.id] = [];
   }
@@ -885,7 +1038,7 @@
       const position = [Number(shop.lat), Number(shop.lng)];
       if (!position.every(Number.isFinite)) return;
       const marker = L.circleMarker(position, {
-        radius: String(state.activeShopId) === String(shop.id) ? 11 : 9,
+        radius: String(state.activeShopId) === String(shop.id) ? 11 : ADAPTIVE_MAP_UI ? 8 : 9,
         color: state.mapColorMode === 'visit' ? '#25211f' : '#ffffff',
         weight: String(state.activeShopId) === String(shop.id) ? 4 : 2,
         opacity: 1,
@@ -898,34 +1051,91 @@
   }
 
   function releaseForcedShopMarker() {
-    const forcedId = state.forceShopId;
+    const forcedIds = new Set([state.forceShopId, state.initialListShopId]);
     state.forceShopId = null;
-    const forcedMarker = forcedId ? markers?.[forcedId] : null;
-    if (!forcedMarker?.__mapDiscoveryForced) return;
-    try { forcedMarker.remove(); } catch (_) {}
-    delete markers[forcedId];
-    delete markerHalos[forcedId];
-    const label = mapShopLabels[forcedId];
-    if (label) {
-      try { label.remove(); } catch (_) {}
-      delete mapShopLabels[forcedId];
+    state.initialListShopId = null;
+    for (const id of forcedIds) {
+      const marker = markers?.[id];
+      if (!marker?.__mapDiscoveryForced) continue;
+      marker.remove();
+      if (marker.__mapDiscoveryTouchTarget) mobilePinTouchTargets?.removeLayer(marker.__mapDiscoveryTouchTarget);
+      delete markers[id];
+      delete markerHalos[id];
+      mapShopLabels[id]?.remove();
+      delete mapShopLabels[id];
     }
   }
 
   function decorateCurrentMarkers() {
     if (!map || typeof markers !== 'object') return;
+    if (window.ANDROID_MAP_DISCOVERY) {
+      // Hit targets sit below the visible SVG pins, so shrinking a dot does not
+      // make it harder to tap or cover a neighboring pin's visible center.
+      if (!map.getPane('mobilePinTouchPane')) {
+        map.createPane('mobilePinTouchPane').style.zIndex = '399';
+      }
+      if (!mobilePinTouchTargets) mobilePinTouchTargets = L.layerGroup().addTo(map);
+      mobilePinTouchTargets.clearLayers();
+      if (isMapUiA()) Object.entries(markers).forEach(([shopId, marker]) => {
+        marker.__mapDiscoveryTouchTarget = L.circleMarker(marker.getLatLng(), {
+          radius: 14, pane: 'mobilePinTouchPane', stroke: false,
+          fill: true, fillOpacity: 0, interactive: true, bubblingMouseEvents: false
+        }).on('click', () => selectShopFromMapMarker(shopId)).addTo(mobilePinTouchTargets);
+      });
+    }
     Object.entries(markers).forEach(([shopId, marker]) => {
       if (!marker || marker.__mapDiscoveryBound) return;
       marker.__mapDiscoveryBound = true;
       marker.on('click', () => {
-        if (!isMapUiA()) return;
-        state.forceShopId = shopId;
-        selectMapShop(shopId);
-        renderRail({ preserveActive: true, scrollToShopId: shopId });
+        selectShopFromMapMarker(shopId);
       });
       if (isMapUiA() && marker.getPopup()) marker.unbindPopup();
     });
+    syncListPinOrder();
   }
+
+  function getListPinOrder() {
+    return document.documentElement.classList.contains('ios-duo-map-list')
+      ? state.visibleShops.slice(0, MAX_RAIL_SHOPS).map(({ shop }) => String(shop.id))
+      : [];
+  }
+  window.getDiscoveryListPinOrder = getListPinOrder;
+
+  function syncListPinOrder() {
+    if (document.documentElement.classList.contains('ios-native')) return;
+    const orderedIds = getListPinOrder();
+    if (!orderedIds.length) return;
+    for (const id of orderedIds.reverse()) {
+      markers[id]?.bringToFront();
+      markers[id]?.__mapDiscoveryTouchTarget?.bringToFront();
+      if (id === String(state.activeShopId)) selectedShopIndicator?.bringToFront();
+    }
+  }
+
+  window.openInitialDiscoveryShopList = () => {
+    const shop = findShop('yoshimuraya');
+    if (!map || !isMapUiA() || !hasValidMapCoordinates(shop)) return false;
+    return selectShopFromMapMarker(shop.id, { centerBesideList: true, initialListZoom: 10 });
+  };
+
+  function selectShopFromMapMarker(shopId, options) {
+    if (!isMapUiA()) return false;
+    const shop = findShop(shopId);
+    if (!shop) return false;
+    if (!options?.centerBesideList && document.documentElement.matches('.ios-duo-map-list.ios-map-active')) {
+      if (document.body.classList.contains('shop-detail-open')) window.closeShopDetail?.();
+      document.dispatchEvent(new Event('mapdiscovery:list-pin-selected'));
+    }
+    // 選択マーカーとカードを合わせる。iOSでは操作部品に隠れた場合だけ移動する。
+    state.forceShopId = shop.id;
+    if (options?.initialListZoom) state.initialListShopId = shop.id;
+    if (options?.centerBesideList) ensureForcedMarker();
+    selectMapShop(shop.id);
+    renderRail({ preserveActive: true, scrollToShopId: shop.id });
+    if (ADAPTIVE_MAP_UI) revealIOSMapShop(shop.id, options);
+    return true;
+  }
+  window.selectDiscoveryShopFromMap = selectShopFromMapMarker;
 
   function ensureMapShopLabelPane() {
     if (!map) return;
@@ -953,7 +1163,9 @@
   // from shop coordinates. This avoids a broad rectangle pulling nearby
   // shops in Ibaraki, Gunma, Yamanashi and Shizuoka into the dense-area rule.
   const MAP_LABEL_CAPITAL_REGION_POLYGON = [
-    [35.128, 139.026], [35.157, 139.620], [35.120, 139.860],
+    // Include southern Miura and Jogashima; the old bay-crossing edge cut them off.
+    [35.128, 139.026], [35.110, 139.560], [35.110, 139.730],
+    [35.120, 139.860],
     [35.178, 140.105], [35.276, 140.335], [35.526, 140.515],
     [35.693, 140.870], [35.845, 140.755], [35.905, 140.360],
     [36.105, 140.115], [36.090, 139.900], [36.235, 139.770],
@@ -1010,8 +1222,12 @@
     if (isTokaiKansaiShop(shop)) return MAP_LABEL_TOKAI_KANSAI_MIN_ZOOM;
     return MAP_LABEL_OTHER_REGION_MIN_ZOOM;
   }
+  window.getDiscoveryMapLabelMinZoom = getMapLabelMinZoom;
+  window.syncNativeMapShops?.();
 
   function rebuildMapShopLabels() {
+    // iPhone は MapKit が店名を描画するため、不可視の Leaflet tooltip は作らない。
+    if (document.documentElement.classList.contains('ios-native')) return;
     if (!map || typeof L === 'undefined') return;
     ensureMapShopLabelPane();
     const markerIds = new Set(Object.keys(markers || {}));
@@ -1036,6 +1252,7 @@
   }
 
   function syncMapShopLabels() {
+    if (document.documentElement.classList.contains('ios-native')) return;
     if (!map) return;
     const currentZoom = map.getZoom();
     const canShowAny = currentZoom >= MAP_LABEL_CHOKUSEI_MIN_ZOOM;
@@ -1119,17 +1336,15 @@
     ? !!state.searchResultMode.openOnly
     : false;
 
-  function getSearchResultShopIds(query) {
+  function getSearchResultShopIds(query, applied = null) {
     const normalized = normalizeSearch(query);
-    const selectedCategories = Array.from(getEffectiveShopSearchCategorySelection());
-    const hasCategoryFilter = state.shopSearchCategories !== null;
-    const hasNewFilter = state.shopSearchNewOnly;
-    const center = getMapFocusLatLng();
-    const distanceOrigin = userLocation || center;
+    const selectedCategories = applied ? applied.categories : Array.from(getEffectiveShopSearchCategorySelection());
+    const hasNewFilter = applied ? applied.newOnly : state.shopSearchNewOnly;
+    const distanceOrigin = getDisplayDistanceContext().origin;
     let candidates = (Array.isArray(shops) ? shops : []).filter(shop =>
       shop.name !== 'ダミー' && hasValidMapCoordinates(shop)
     );
-    if (hasCategoryFilter) candidates = candidates.filter(shop => selectedCategories.includes(shop.category));
+    candidates = candidates.filter(shop => selectedCategories.includes(shop.category));
     if (hasNewFilter) candidates = candidates.filter(hasNewShopMarker);
     candidates = candidates.map(shop => ({
       shop,
@@ -1138,10 +1353,10 @@
       openDate: getShopOpenSortValue(shop)
     })).filter(item => Number.isFinite(item.rank));
     candidates.sort((a, b) => {
-      if (state.shopSearchSort === 'distance') {
+      if ((applied?.sort || state.shopSearchSort) === 'distance') {
         return (a.distance - b.distance) || (a.rank - b.rank) || compareShopSearchNames(a, b);
       }
-      if (state.shopSearchSort === 'open') {
+      if ((applied?.sort || state.shopSearchSort) === 'open') {
         const aHasDate = Number.isFinite(a.openDate);
         const bHasDate = Number.isFinite(b.openDate);
         if (aHasDate !== bHasDate) return aHasDate ? -1 : 1;
@@ -1185,11 +1400,11 @@
   function getSearchResultModeLabel(mode = state.searchResultMode) {
     const query = String(mode?.query || '').trim();
     if (query) return `「${query}」 ${mode.totalCount}件`;
-    const hasCategoryFilter = state.shopSearchCategories !== null;
-    const hasNewFilter = state.shopSearchNewOnly;
+    const hasCategoryFilter = mode?.categoryMode && mode.categoryMode !== 'default';
+    const hasNewFilter = !!mode?.newOnly;
     if (hasCategoryFilter || hasNewFilter) {
       const conditions = [];
-      if (hasCategoryFilter) conditions.push(getShopSearchCategorySummary());
+      if (hasCategoryFilter) conditions.push(mode.categorySummary);
       if (hasNewFilter) conditions.push('新店舗');
       return `${conditions.join('・')} ${mode.totalCount}件`;
     }
@@ -1207,7 +1422,7 @@
     // Leaflet の描画と重なっても、検索対象のピン・店舗名を確実に再同期する。
     const resync = () => {
       if (token !== state.searchResultRenderToken || !map) return;
-      map.invalidateSize({ pan: false, animate: false });
+      invalidateMainMapSize();
       syncMapShopLabels();
       applyMapLayerMarkerStyles();
     };
@@ -1220,6 +1435,7 @@
     const normalizedQuery = String(query || '').trim();
     const hasSearchFilter = state.shopSearchCategories !== null || state.shopSearchNewOnly;
     if (!normalizedQuery && !hasSearchFilter) return;
+    window.pauseMapCurrentLocationForSearch?.();
     const mode = state.searchResultMode;
     if (!mode.active) {
       mode.previous = {
@@ -1230,12 +1446,19 @@
     }
     mode.active = true;
     mode.query = normalizedQuery;
-    mode.shopIds = getSearchResultShopIds(mode.query);
+    setMapCategorySelection(state.shopSearchCategoryMode, [...getEffectiveShopSearchCategorySelection()]);
+    mode.categories = [...getEffectiveAdjustCategorySelection()];
+    mode.categoryMode = getMapCategoryMode();
+    mode.categorySummary = getShopSearchCategorySummary(new Set(mode.categories), mode.categoryMode);
+    mode.newOnly = state.shopSearchNewOnly;
+    mode.sort = state.shopSearchSort === 'distance' ? 'distance' : 'name';
+    mode.shopIds = getSearchResultShopIds(mode.query, mode);
     if (!mode.shopIds.includes(shop.id)) mode.shopIds.push(shop.id);
     mode.totalCount = mode.shopIds.length;
     mode.openOnly = false;
     mode.sort = state.shopSearchSort === 'distance' ? 'distance' : 'name';
     state.forceShopId = null;
+    state.initialListShopId = null;
     state.activeShopId = shop.id;
     syncSearchResultModeControls();
     syncAllControls();
@@ -1253,6 +1476,7 @@
     mode.openOnly = false;
     mode.previous = null;
     state.forceShopId = null;
+    state.initialListShopId = null;
     if (previous) {
       state.sort = previous.sort;
       showOpenOnly = previous.showOpenOnly;
@@ -1269,7 +1493,9 @@
       let result = (Array.isArray(shops) ? shops : []).filter(shop =>
         ids.has(String(shop.id)) && hasValidMapCoordinates(shop) && shop.name !== 'ダミー'
       );
-      if (searchMode.openOnly) result = result.filter(shop => isOpenNow(shop.openingHours));
+      if (advancedFilterSettings.noCategories) return [];
+      if (advancedFilterSettings.categories?.length) result = result.filter(shop => advancedFilterSettings.categories.includes(shop.category));
+      if (searchMode.openOnly) result = result.filter(shop => !isShopPermanentlyClosed(shop) && isOpenNow(shop.openingHours));
       return result;
     }
     const filter = {
@@ -1292,22 +1518,19 @@
     if (filter.unvisited) result = result.filter(shop => !visits?.[shop.id]?.logs?.length);
     if (filter.visited) result = result.filter(shop => !!visits?.[shop.id]?.logs?.length);
     if (settings.day !== '' && settings.time !== '') {
-      result = result.filter(shop => isOpenAtDayTime(shop.openingHours, settings.day, settings.time));
+      result = result.filter(shop => !isShopPermanentlyClosed(shop) && isOpenAtDayTime(shop.openingHours, settings.day, settings.time));
     }
-    if (filter.openOnly) result = result.filter(shop => isOpenNow(shop.openingHours));
+    if (filter.openOnly) result = result.filter(shop => !isShopPermanentlyClosed(shop) && isOpenNow(shop.openingHours));
     return result;
   }
 
   function getMapFocusLatLng() {
-    if (!map?.getSize || !map?.containerPointToLatLng) {
-      return map?.getCenter?.() || { lat: 35.45, lng: 139.62 };
-    }
-    const size = map.getSize();
-    return map.containerPointToLatLng([size.x / 2, size.y * MAP_FOCUS_Y_RATIO]);
+    return map?.getCenter?.() || { lat: 35.45, lng: 139.62 };
   }
 
   function setMapViewAtFocus(latLng, zoom, options = {}) {
     if (!map?.project || !map?.unproject || !map?.getSize) return;
+    if (ADAPTIVE_MAP_UI && window.isIOSMapGestureActive?.()) return;
     const shouldSelectNearest = options.selectNearest === true;
     const mapOptions = { ...options };
     delete mapOptions.selectNearest;
@@ -1330,10 +1553,7 @@
       map.once('moveend', selectNearestAfterMove);
     }
 
-    const size = map.getSize();
-    const target = map.project(latLng, zoom);
-    const center = target.add(L.point(0, size.y * (0.5 - MAP_FOCUS_Y_RATIO)));
-    map.setView(map.unproject(center, zoom), zoom, mapOptions);
+    map.setView(latLng, zoom, mapOptions);
     if (shouldSelectNearest && !selectionSettled) {
       // Leaflet does not emit moveend when the requested camera is already equal.
       selectionFallbackTimer = window.setTimeout(selectNearestAfterMove, mapOptions.animate ? 500 : 0);
@@ -1344,16 +1564,60 @@
   // same visual focus point as the discovery UI.
   window.setMapViewAtDiscoveryFocus = setMapViewAtFocus;
 
-  function sortRailShops(list, sortMode = state.sort) {
-    const center = getMapFocusLatLng();
+  function getDisplayDistanceContext() {
+    const current = hasValidMapCoordinates(userLocation) && !locationMode;
+    return { origin: current ? userLocation : map?.getCenter?.() || getMapFocusLatLng(), current };
+  }
+
+  function syncDistanceOriginIndicator() {
+    if (!ADAPTIVE_MAP_UI || !map?.getContainer) return;
+    const root = document.getElementById('map-a-root');
+    const target = root?.querySelector('.map-a-center-target');
+    if (!target) return;
+    root.classList.toggle('is-distance-from-center', !getDisplayDistanceContext().current);
+    // The overlay fills the map container; CSS keeps its center aligned even
+    // when WebKit performs the initial layout after the first data render.
+  }
+
+  function getShopDisplayDistance(shop, context = getDisplayDistanceContext()) {
+    const distance = hasValidMapCoordinates(shop)
+      ? calculateDistance(Number(context.origin.lat), Number(context.origin.lng), Number(shop.lat), Number(shop.lng))
+      : NaN;
+    const text = formatDistance(distance);
+    const originLabel = context.current ? '現在地から' : '地図中心から';
+    return { distance, text, originLabel, label: text ? `${originLabel}${text}（直線距離）` : '', fallback: !context.current };
+  }
+
+  function renderDistanceLabel(distance, context = getDisplayDistanceContext()) {
+    const text = formatDistance(distance);
+    return `${!context.current && text ? '<small class="map-a-distance-origin">地図中心から</small>' : ''}<span>${text}</span>`;
+  }
+
+  window.getMapDiscoveryShopDistance = getShopDisplayDistance;
+
+  function syncDetailDistance() {
+    const element = document.getElementById('detail-distance');
+    if (!element || typeof currentShop === 'undefined' || !currentShop) return;
+    const distance = getShopDisplayDistance(currentShop);
+    element.textContent = distance.label;
+    element.hidden = !distance.text;
+  }
+  window.refreshShopDetailDistance = syncDetailDistance;
+
+  function sortRailShops(list, sortMode = state.sort, startupShop = null) {
+    const center = startupShop || getMapFocusLatLng();
     const searchMode = state.searchResultMode;
-    if (searchMode?.active) sortMode = searchMode.sort === 'distance' ? 'center' : 'name';
-    const distanceFrom = sortMode === 'current' && userLocation ? userLocation : center;
-    const withDistance = list.map(shop => ({
-      shop,
-      distance: calculateDistance(distanceFrom.lat, distanceFrom.lng, Number(shop.lat), Number(shop.lng))
-    }));
+    if (searchMode?.active) sortMode = searchMode.sort === 'distance' ? 'current' : 'name';
+    const displayContext = startupShop ? { origin: center, current: false } : getDisplayDistanceContext();
+    const distanceFrom = startupShop ? center : searchMode?.active && sortMode === 'current' ? displayContext.origin
+      : sortMode === 'current' && hasValidMapCoordinates(userLocation) ? userLocation : center;
+    const withDistance = list.map(shop => {
+      const distanceInfo = getShopDisplayDistance(shop, displayContext);
+      return { shop, distance: distanceInfo.distance, distanceInfo,
+        sortDistance: calculateDistance(distanceFrom.lat, distanceFrom.lng, Number(shop.lat), Number(shop.lng)) };
+    });
     withDistance.sort((a, b) => {
+      if (startupShop) return a.sortDistance - b.sortDistance;
       if (sortMode === 'name') {
         if (IS_JIRO_ONLY_MODE) {
           const categories = ['二郎', '富士丸系', '二郎出身', 'インスパイア', '資本系', '不明'];
@@ -1366,10 +1630,10 @@
       }
       if (sortMode === 'open') {
         const rank = status => status === 'open' ? 0 : status === 'soon' ? 1 : 2;
-        const statusDiff = rank(getOpenStatus(a.shop.openingHours).state) - rank(getOpenStatus(b.shop.openingHours).state);
+        const statusDiff = rank(getShopOpenStatus(a.shop).state) - rank(getShopOpenStatus(b.shop).state);
         if (statusDiff) return statusDiff;
       }
-      return a.distance - b.distance;
+      return a.sortDistance - b.sortDistance;
     });
     return withDistance;
   }
@@ -1377,9 +1641,16 @@
   function renderRail(options = {}) {
     const rail = document.getElementById('map-a-card-rail');
     if (!rail || !map) return;
+    state.railUserScrollPending = false;
+    window.clearTimeout(state.railSettleTimer);
+    syncDistanceOriginIndicator();
     const renderToken = state.railRenderToken = (state.railRenderToken || 0) + 1;
-    if (state.sort === 'current' && !userLocation) state.sort = 'center';
-    const allSorted = sortRailShops(getFilteredShops());
+    if (state.sort === 'current' && !userLocation && !(ADAPTIVE_MAP_UI && state.iosNowRequested && isRequestingLocation)) state.sort = 'center';
+    const startupShop = state.initialListShopId && document.documentElement.classList.contains('ios-duo-map-list')
+      ? findShop(state.initialListShopId) : null;
+    const filtered = getFilteredShops();
+    if (startupShop && !filtered.some(shop => shop.id === startupShop.id)) filtered.push(startupShop);
+    const allSorted = sortRailShops(filtered, state.sort, startupShop);
     state.totalShopCount = allSorted.length;
     let sorted = state.searchResultMode?.active ? allSorted : allSorted.slice(0, MAX_RAIL_SHOPS);
 
@@ -1387,18 +1658,22 @@
       const forced = findShop(state.forceShopId);
       if (forced && Number.isFinite(Number(forced.lat)) && Number.isFinite(Number(forced.lng))) {
         const center = getMapFocusLatLng();
-        sorted.unshift({
+        const distanceInfo = startupShop ? getShopDisplayDistance(forced, { origin: startupShop, current: false }) : getShopDisplayDistance(forced);
+        sorted.splice(startupShop ? 1 : 0, 0, {
           shop: forced,
-          distance: calculateDistance(center.lat, center.lng, Number(forced.lat), Number(forced.lng))
+          distance: distanceInfo.distance,
+          distanceInfo,
+          sortDistance: calculateDistance(center.lat, center.lng, Number(forced.lat), Number(forced.lng))
         });
       }
     }
+    if (startupShop && sorted.length > MAX_RAIL_SHOPS) sorted.pop();
 
     state.visibleShops = sorted;
     let selectedNearestJiroShop = false;
     if (options.selectFirst || !sorted.some(item => String(item.shop.id) === String(state.activeShopId))) {
       if (IS_JIRO_ONLY_MODE && state.sort === 'name' && sorted.length) {
-        const nearest = sorted.reduce((best, item) => item.distance < best.distance ? item : best, sorted[0]);
+        const nearest = sorted.reduce((best, item) => item.sortDistance < best.sortDistance ? item : best, sorted[0]);
         state.activeShopId = nearest.shop.id;
         selectedNearestJiroShop = true;
       } else {
@@ -1412,6 +1687,7 @@
       : '<div class="map-a-empty-card">条件に合うお店がありません</div>';
 
     updateRailHeader();
+    syncDetailDistance();
     syncMapSelection();
     void hydrateRailCardPhotos(sorted.map(item => item.shop.id));
 
@@ -1427,39 +1703,44 @@
     });
   }
 
-  function renderRailCard(item, index) {
-    const shop = item.shop;
-    const status = getOpenStatus(shop.openingHours);
-    const hasOpeningHours = !!shop.openingHours;
-    const hasScheduledTime = advancedFilterSettings.day !== '' && advancedFilterSettings.time !== '';
-    const statusState = hasScheduledTime ? 'open' : status.state;
-    const statusLabel = hasScheduledTime
+  function getRailShopContent(shop) {
+    const status = getShopOpenStatus(shop);
+    const closed = isShopPermanentlyClosed(shop);
+    const scheduled = advancedFilterSettings.day !== '' && advancedFilterSettings.time !== '';
+    const statusState = closed ? 'closed' : scheduled ? 'open' : status.state;
+    const statusLabel = closed ? '閉店済み' : scheduled
       ? '営業予定'
-      : !hasOpeningHours ? (shop.closed ? '閉店' : '営業時間不明')
+      : !shop.openingHours ? '営業時間不明'
       : status.state === 'open' ? '営業中' : status.state === 'soon' ? '閉店間近' : '時間外';
     const origin = getOriginShop(shop);
+    return {
+      statusState, statusLabel, closed, origin,
+      originLabel: origin ? (getShopMapLabel(origin) || String(origin.name || '').replace(/[\s　]+(?:本店|総本店)$/u, '')) : '',
+      area: shop.area || 'エリア情報なし',
+      category: getShortCategoryName(shop.category, shop.sourceType),
+      photoURLs: getCachedRailCardPhotos(shop.id),
+      cardHours: getCardHours(shop)
+    };
+  }
+
+  function renderRailCard(item, index) {
+    const shop = item.shop;
+    const { statusState, statusLabel, closed, origin, originLabel, area, category, photoURLs, cardHours } = getRailShopContent(shop);
     const xURL = typeof getShopXURL === 'function' ? getShopXURL(shop) : String(shop.xURL || '');
     const googleURL = String(shop.googleMapUrl || '');
     const active = String(shop.id) === String(state.activeShopId);
     const color = typeof getMapCategoryColor === 'function' ? getMapCategoryColor(shop.category, shop.sourceType) : '#64748b';
-    const photoURLs = getCachedRailCardPhotos(shop.id);
-    const todayHours = typeof getTodayHours === 'function' ? getTodayHours(shop.openingHours) : '';
-    const cardHours = hasScheduledTime
-      ? getScheduledDayHours(shop.openingHours, advancedFilterSettings.day)
-      : todayHours && todayHours !== '営業時間情報なし' ? `本日 ${todayHours}` : '';
-    const originLabel = origin
-      ? (getShopMapLabel(origin) || String(origin.name || '').replace(/[\s　]+(?:本店|総本店)$/u, ''))
-      : '';
+    const distanceInfo = item.distanceInfo;
     return `
-      <article class="map-a-card${active ? ' is-active' : ''}" style="--map-a-card-color:${escapeAttribute(color)}" data-shop-id="${escapeAttribute(shop.id)}" data-rail-index="${index}" aria-label="${escapeAttribute(shop.name)}" aria-current="${active ? 'true' : 'false'}">
+      <article class="map-a-card${active ? ' is-active' : ''}${closed ? ' is-permanently-closed' : ''}" style="--map-a-card-color:${escapeAttribute(color)}" data-shop-id="${escapeAttribute(shop.id)}" data-rail-index="${index}" aria-label="${escapeAttribute(shop.name)}" aria-current="${active ? 'true' : 'false'}">
         <button class="map-a-card-title-row" type="button" data-card-action="focus" aria-label="${escapeAttribute(shop.name)}を選択">
           <span class="map-a-card-name">${escapeText(shop.name)}</span>
-          <span class="map-a-card-distance">${formatDistance(item.distance)}</span>
+          <span class="map-a-card-distance" title="${escapeAttribute(distanceInfo.label)}" aria-label="${escapeAttribute(distanceInfo.label)}">${renderDistanceLabel(item.distance)}</span>
         </button>
         <div class="map-a-card-meta">
-          <span class="map-a-chip is-category">${escapeText(getShortCategoryName(shop.category, shop.sourceType))}</span>
+          <span class="map-a-chip is-category">${escapeText(category)}</span>
           ${origin ? `<button class="map-a-chip is-origin" type="button" data-card-action="origin" data-origin-id="${escapeAttribute(origin.id)}" aria-label="出身店 ${escapeAttribute(originLabel)}を家系図で表示">${escapeText(originLabel)}</button>` : ''}
-          <span class="map-a-card-area-inline">${icons.pin}<span>${escapeText(shop.area || 'エリア情報なし')}</span></span>
+          <span class="map-a-card-area-inline">${icons.pin}<span>${escapeText(area)}</span></span>
           <span class="map-a-chip is-status is-${statusState}">${statusLabel}</span>
         </div>
         ${cardHours ? `<span class="map-a-card-hours" title="${escapeAttribute(cardHours)}">${escapeText(cardHours)}</span>` : ''}
@@ -1478,17 +1759,17 @@
     const dayNames = ['日', '月', '火', '水', '木', '金', '土'];
     const dayIndex = Number(selectedDay);
     if (!Number.isInteger(dayIndex) || dayIndex < 0 || dayIndex > 6) return '';
-    const dayLabel = `${dayNames[dayIndex]}曜`;
-    if (!openingHours) return `${dayLabel} 営業時間情報なし`;
-    const times = openingHours[dayKeys[dayIndex]]?.times;
-    if (!Array.isArray(times) || times.length === 0) return `${dayLabel} 定休日`;
-    if (times.length === 1 && times[0]?.start === '00:00' && times[0]?.end === '24:00') {
-      return `${dayLabel} 24時間営業`;
-    }
-    const ranges = times
-      .filter(time => time?.start && time?.end)
-      .map(time => `${time.start}–${time.end}`);
-    return ranges.length ? `${dayLabel} ${ranges.join('、')}` : `${dayLabel} 営業時間情報なし`;
+    const minutes = parseHHMM(advancedFilterSettings.time || '00:00');
+    const summary = getOpeningHoursSummary(openingHours, dayIndex, minutes);
+    const displayDay = dayKeys.indexOf(summary.dayKey);
+    return `${summary.previousDay ? '前日から・' : ''}${dayNames[displayDay]}曜 ${summary.text}`;
+  }
+
+  function getCardHours(shop) {
+    if (isShopPermanentlyClosed(shop)) return '';
+    return advancedFilterSettings.day !== '' && advancedFilterSettings.time !== ''
+      ? getScheduledDayHours(shop.openingHours, advancedFilterSettings.day)
+      : getTodayHours(shop.openingHours);
   }
 
   function normalizeRailCardPhoto(value) {
@@ -1578,7 +1859,16 @@
   function applyRailCardPhotos(shopId, values) {
     const key = String(shopId);
     const photos = normalizeRailCardPhotos(values);
+    const changed = JSON.stringify(state.cardPhotos.get(key) || []) !== JSON.stringify(photos);
     state.cardPhotos.set(key, photos);
+    if (ADAPTIVE_MAP_UI && changed) document.dispatchEvent(new Event('mapdiscovery:photos-change'));
+    if (photos.length && !detailPhotoSession && isDisplayingDetailForShop(key)) {
+      const reveal = () => {
+        if (!detailPhotoSession && isDisplayingDetailForShop(key)) prepareMapDiscoveryDetailPhotos(key);
+      };
+      if (typeof window.runWhenShopDetailScrollIdle === 'function') window.runWhenShopDetailScrollIdle(reveal);
+      else reveal();
+    }
     const rail = document.getElementById('map-a-card-rail');
     const card = rail && Array.from(rail.querySelectorAll('.map-a-card')).find(item => String(item.dataset.shopId) === key);
     const slot = card?.querySelector('[data-card-photo-slot]');
@@ -1597,6 +1887,15 @@
     });
   }
 
+  const pendingShopCommunityChecks = new Map();
+  window.waitForMapShopCommunityAvailability = async function (shopId) {
+    try {
+      await pendingShopCommunityChecks.get(String(shopId));
+    } catch {
+      // A failed map lookup leaves availability unknown.
+    }
+  };
+
   async function hydrateRailCardPhotos(shopIds) {
     const pending = [...new Set(shopIds.map(String))].filter(shopId =>
       !state.cardPhotoHydrated.has(shopId) && !state.cardPhotoLoading.has(shopId)
@@ -1613,16 +1912,32 @@
       }
 
       if (remoteShopIds.length && typeof supabaseClient !== 'undefined' && supabaseClient && typeof fetchPhotoListMapForVisits === 'function') {
-        const { data: visitRows, error } = await supabaseClient
+        const visitLookup = supabaseClient
           .from('visits')
-          .select('id, shop_id, user_id, visited_on, created_at')
+          .select('id, shop_id, user_id, visited_on, created_at', { count: 'exact' })
           .in('shop_id', remoteShopIds)
           .eq('is_public', true)
           .lte('visited_on', typeof getJstTodayStr === 'function' ? getJstTodayStr() : new Date().toISOString().slice(0, 10))
           .order('visited_on', { ascending: false, nullsFirst: false })
           .order('created_at', { ascending: false })
-          .limit(Math.max(120, remoteShopIds.length * 8));
-        if (error) throw error;
+          .limit(Math.max(120, remoteShopIds.length * 8))
+          .then(({ data, count, error }) => {
+            if (error) throw error;
+            const rows = data || [];
+            if (typeof recordShopCommunityAvailability === 'function') {
+              const shopsWithPosts = new Set(rows.map(visit => String(visit.shop_id)));
+              // 上限で切れた結果に店が含まれなくても、投稿ゼロとは判断できない。
+              remoteShopIds.forEach(shopId => {
+                if (shopsWithPosts.has(shopId)) recordShopCommunityAvailability(shopId, true);
+                else if (Array.isArray(data) && rows.length === count) recordShopCommunityAvailability(shopId, false);
+              });
+            }
+            return rows;
+          }).finally(() => {
+            remoteShopIds.forEach(shopId => pendingShopCommunityChecks.delete(shopId));
+          });
+        remoteShopIds.forEach(shopId => pendingShopCommunityChecks.set(shopId, visitLookup));
+        const visitRows = await visitLookup;
         const visibleVisits = (visitRows || []).filter(visit =>
           typeof blockedUserIds === 'undefined' || !blockedUserIds?.has?.(visit.user_id)
         );
@@ -1651,111 +1966,236 @@
     }
   }
 
-  async function hydrateDetailShopPhotos(shopId) {
-    const key = String(shopId);
-    if (state.detailPhotoHydrated.has(key)) return normalizeRailCardPhotos(state.detailPhotos.get(key));
-    if (state.detailPhotoLoading.has(key)) return state.detailPhotoLoading.get(key);
+  const DETAIL_PHOTO_FIRST_PAGE = 2;
+  const DETAIL_PHOTO_NEXT_PAGE = 4;
+  let detailPhotoSession = null;
 
-    const request = (async () => {
-      let photos = getCachedCommunityPhotos(key);
-
-      if (typeof supabaseClient !== 'undefined' && supabaseClient && typeof fetchPhotoListMapForVisits === 'function') {
-        const { data: visitRows, error } = await supabaseClient
-          .from('visits')
-          .select('id, shop_id, user_id, visited_on, created_at')
-          .eq('shop_id', key)
-          .eq('is_public', true)
-          .lte('visited_on', typeof getJstTodayStr === 'function' ? getJstTodayStr() : new Date().toISOString().slice(0, 10))
-          .order('visited_on', { ascending: false, nullsFirst: false })
-          .order('created_at', { ascending: false });
-        if (error) throw error;
-        const visibleVisits = (visitRows || []).filter(visit =>
-          typeof blockedUserIds === 'undefined' || !blockedUserIds?.has?.(visit.user_id)
-        );
-        const photoMap = await fetchPhotoListMapForVisits(visibleVisits.map(visit => visit.id));
-        let remotePhotos = [];
-        visibleVisits.forEach(visit => {
-          remotePhotos = mergeRailCardPhotos(remotePhotos, photoMap.get(visit.id));
-        });
-        photos = mergeRailCardPhotos(remotePhotos, photos);
-      }
-
-      state.detailPhotos.set(key, photos);
-      state.detailPhotoHydrated.add(key);
-      return photos;
-    })().catch(error => {
-      console.warn('詳細写真を取得できませんでした:', error);
-      return getCachedRailCardPhotos(key);
-    }).finally(() => {
-      state.detailPhotoLoading.delete(key);
-    });
-
-    state.detailPhotoLoading.set(key, request);
-    return request;
+  function isDisplayingDetailForShop(shopId) {
+    return typeof currentShop !== 'undefined' && String(currentShop?.id) === shopId
+      && document.getElementById('shop-detail-modal')?.classList.contains('active');
   }
 
-  function updateDetailPhotoGallery(shopId, values) {
-    const key = String(shopId);
+  function updateDetailPhotoSyncStatus(shopId) {
+    const status = document.getElementById('detail-photo-sync-status');
+    if (!status) return;
+    const pending = Number(window.getPendingPublicPhotoCount?.(shopId) || 0);
+    status.hidden = pending === 0;
+    if (pending && !status.firstElementChild) {
+      status.innerHTML = '写真をアップロード中です… <button type="button">今すぐ再試行</button>';
+      status.querySelector('button').onclick = () => window.retryPendingPhotoSync?.();
+    }
+  }
+
+  function appendDetailPhotos(session, values) {
+    for (const photo of normalizeRailCardPhotos(values)) {
+      const identity = getRailCardPhotoIdentity(photo);
+      if (session.seen.has(identity)) continue;
+      session.seen.add(identity);
+      session.photos.push(photo);
+      const preview = document.createElement('button');
+      preview.type = 'button';
+      preview.className = 'map-a-detail-photo';
+      const image = document.createElement('img');
+      image.alt = `${session.shopName}の投稿写真 ${session.photos.length}枚目`;
+      image.loading = 'lazy';
+      image.decoding = 'async';
+      image.addEventListener('error', () => preview.classList.add('is-unavailable'), { once: true });
+      image.src = photo;
+      preview.appendChild(image);
+      preview.onclick = () => {
+        if (detailPhotoSession === session) window.openPhotoLightbox?.(photo, image.alt, session.photos);
+      };
+      session.gallery.insertBefore(preview, session.tail);
+    }
+    session.count.textContent = session.photos.length
+      ? (session.done ? `${session.photos.length}枚` : `${session.photos.length}枚表示中`)
+      : '';
+  }
+
+  function renderDetailPhotoTail(session) {
+    const { section, tail, gallery } = session;
+    const empty = !session.photos.length;
+    section.hidden = empty && document.getElementById('detail-photo-sync-status').hidden;
+    gallery.hidden = empty;
+    const singlePhoto = session.done && session.photos.length === 1;
+    if (singlePhoto) gallery.scrollLeft = 0;
+    gallery.classList.toggle('is-single-photo', singlePhoto);
+    tail.hidden = session.done;
+    tail.disabled = session.loading || session.done;
+    gallery.setAttribute('aria-busy', String(session.loading));
+    let message = '次の写真';
+    if (session.error) message = '写真を再読み込み';
+    if (session.loading) message = '読み込み中…';
+    tail.setAttribute('aria-label', message);
+    tail.lastElementChild.textContent = message;
+    tail.classList.toggle('is-loading', session.loading);
+  }
+
+  async function fetchDetailPhotoPage(session, size) {
+    const visitTable = session.jiro ? 'jiro_visits' : 'visits';
+    const photoTable = session.jiro ? 'jiro_visit_photos' : 'visit_photos';
+    const photoField = session.jiro ? 'storage_path' : 'photo_url';
+    let query = supabaseClient.from(photoTable)
+      .select(`${photoField}, visit_id, created_at, visit:${visitTable}!inner(user_id)`)
+      .eq('visit.shop_id', session.shopId)
+      .eq('visit.is_public', true);
+    if (!session.jiro) query = query.lte('visit.visited_on', getJstTodayStr());
+    const { data, error } = await query
+      .order('created_at', { ascending: false })
+      .order('visit_id', { ascending: false })
+      .order(photoField, { ascending: true })
+      .range(session.offset, session.offset + size - 1)
+      .abortSignal(session.controller.signal);
+    if (error) throw error;
+
+    const rows = data || [];
+    const visible = rows.filter(row => typeof blockedUserIds === 'undefined' || !blockedUserIds?.has(row.visit?.user_id));
+    let photos;
+    if (session.jiro && visible.length) {
+      if (session.controller.signal.aborted) return [];
+      const { data: signed, error: signingError } = await supabaseClient.storage
+        .from('jiro-visit-photos').createSignedUrls(visible.map(row => row.storage_path), 3600);
+      if (signingError) throw signingError;
+      photos = (signed || []).map(row => row.signedUrl);
+    } else {
+      photos = visible.map(row => row.photo_url);
+    }
+    session.offset += rows.length;
+    session.done = rows.length < size;
+    return normalizeRailCardPhotos(photos).filter(photo => !session.seen.has(getRailCardPhotoIdentity(photo)));
+  }
+
+  async function loadNextDetailPhotos(session, size = DETAIL_PHOTO_NEXT_PAGE) {
+    if (detailPhotoSession !== session || session.loading || session.done) return;
+    session.loading = true;
+    session.error = false;
+    session.photosChangedDuringLoad = false;
+    renderDetailPhotoTail(session);
+
+    let photos = [];
+    try {
+      if (typeof supabaseClient === 'undefined' || !supabaseClient) {
+        session.error = true;
+      } else {
+        // A page can contain only blocked posts or photos already in the card preview.
+        while (detailPhotoSession === session && !session.done && !photos.length) {
+          photos = await fetchDetailPhotoPage(session, size);
+        }
+      }
+    } catch (error) {
+      if (detailPhotoSession !== session) return;
+      session.error = true;
+      console.warn('詳細写真を取得できませんでした:', error);
+    }
+
+    const apply = () => {
+      if (detailPhotoSession !== session) return;
+      appendDetailPhotos(session, photos);
+      session.loading = false;
+      // 写真の同期が取得中に終わった場合は、空の結果を表示に反映する前に確認し直す。
+      if (session.done && !session.photos.length && session.photosChangedDuringLoad) {
+        session.offset = 0;
+        session.done = false;
+        void loadNextDetailPhotos(session, DETAIL_PHOTO_FIRST_PAGE);
+        return;
+      }
+      renderDetailPhotoTail(session);
+    };
+    if (typeof window.runWhenShopDetailScrollIdle === 'function') window.runWhenShopDetailScrollIdle(apply);
+    else apply();
+  }
+
+  function prepareMapDiscoveryDetailPhotos(shopId) {
+    window.clearMapDiscoveryDetailPhotos();
     const section = document.getElementById('detail-photo-section');
     const gallery = document.getElementById('detail-photo-gallery');
     const count = document.getElementById('detail-photo-count');
-    const syncStatus = document.getElementById('detail-photo-sync-status');
-    if (!section || !gallery || !count || section.dataset.shopId !== key) return;
-    const photos = normalizeRailCardPhotos(values);
-    const pendingPhotoCount = Number(window.getPendingPublicPhotoCount?.(key) || 0);
-    section.hidden = photos.length === 0 && pendingPhotoCount === 0;
-    count.textContent = photos.length ? `${photos.length}枚` : '';
-    gallery.hidden = photos.length === 0;
-    if (syncStatus) {
-      syncStatus.hidden = pendingPhotoCount === 0;
-      syncStatus.innerHTML = pendingPhotoCount > 0
-        ? `写真をアップロード中です… <button type="button" data-retry-photo-sync>今すぐ再試行</button>`
-        : '';
-      syncStatus.querySelector('[data-retry-photo-sync]')?.addEventListener('click', () => window.retryPendingPhotoSync?.());
-    }
-    gallery.innerHTML = photos.map((photo, index) => `
-      <figure class="map-a-detail-photo">
-        <img src="${escapeAttribute(photo)}" loading="lazy" alt="${escapeAttribute(findShop(key)?.name || '店舗')}の投稿写真 ${index + 1}枚目">
-      </figure>`).join('');
-    gallery.querySelectorAll('img').forEach(image => {
-      image.addEventListener('error', () => image.closest('.map-a-detail-photo')?.remove(), { once: true });
-      image.addEventListener('click', () => window.openPhotoLightbox?.(image.currentSrc || image.src, image.alt));
-    });
-  }
-
-  async function renderMapDiscoveryDetailPhotos(shopId) {
+    if (!section || !gallery || !count) return;
     const key = String(shopId);
-    const section = document.getElementById('detail-photo-section');
-    if (!section) return;
-    section.dataset.shopId = key;
-    updateDetailPhotoGallery(key, normalizeRailCardPhotos(state.detailPhotos.get(key) || getCachedCommunityPhotos(key)));
-    const photos = await hydrateDetailShopPhotos(key);
-    updateDetailPhotoGallery(key, photos);
+    const hadCardCache = state.cardPhotos.has(key);
+    const cardPhotos = getCachedRailCardPhotos(key);
+    const previews = !cardPhotos.length && hadCardCache ? getCachedCommunityPhotos(key) : cardPhotos;
+    updateDetailPhotoSyncStatus(key);
+    section.hidden = !previews.length && !window.getPendingPublicPhotoCount?.(key);
+    if (section.hidden) return;
+    const shop = findShop(key);
+    const tail = document.createElement('button');
+    tail.type = 'button';
+    tail.className = 'map-a-detail-photo map-a-detail-photo-tail';
+    tail.innerHTML = '<span class="map-a-detail-photo-spinner" aria-hidden="true"></span><span role="status"></span>';
+    const session = {
+      shopId: key, shopName: shop?.name || '店舗', jiro: shop?.sourceType === 'jiro',
+      section, gallery, count, tail, photos: [], seen: new Set(), offset: 0,
+      loading: false, done: false, error: false, controller: new AbortController()
+    };
+    detailPhotoSession = session;
+    gallery.appendChild(tail);
+    appendDetailPhotos(session, previews.slice(0, DETAIL_PHOTO_FIRST_PAGE));
+    gallery.scrollLeft = 0;
+    tail.onclick = () => void loadNextDetailPhotos(session, session.photos.length ? DETAIL_PHOTO_NEXT_PAGE : DETAIL_PHOTO_FIRST_PAGE);
+    let previousScrollLeft = 0;
+    gallery.onscroll = () => {
+      const position = gallery.scrollLeft;
+      const movedTowardEnd = position > previousScrollLeft;
+      previousScrollLeft = position;
+      if (!session.error && movedTowardEnd
+        && gallery.scrollWidth - gallery.clientWidth - position <= tail.offsetWidth) {
+        void loadNextDetailPhotos(session);
+      }
+    };
+    renderDetailPhotoTail(session);
   }
 
-  window.renderMapDiscoveryDetailPhotos = renderMapDiscoveryDetailPhotos;
+  window.prepareMapDiscoveryDetailPhotos = prepareMapDiscoveryDetailPhotos;
+  window.clearMapDiscoveryDetailPhotos = () => {
+    detailPhotoSession?.controller.abort();
+    detailPhotoSession = null;
+    const gallery = document.getElementById('detail-photo-gallery');
+    if (gallery) {
+      gallery.onscroll = null;
+      gallery.classList.remove('is-single-photo');
+      gallery.replaceChildren();
+    }
+  };
 
-  // 写真同期完了後に公開写真を再取得する。
   window.refreshMapDiscoveryShopPhotos = function refreshMapDiscoveryShopPhotos(shopId) {
     const key = String(shopId || '');
     if (!key) return;
     state.cardPhotos.delete(key);
     state.cardPhotoHydrated.delete(key);
-    state.detailPhotos.delete(key);
-    state.detailPhotoHydrated.delete(key);
-    state.detailPhotoLoading.delete(key);
     void hydrateRailCardPhotos([key]);
-    const modal = document.getElementById('shop-detail-modal');
-    const section = document.getElementById('detail-photo-section');
-    if (modal?.classList.contains('active') && section?.dataset.shopId === key) {
-      void renderMapDiscoveryDetailPhotos(key);
+    // キャッシュで写真欄を省略して開いた後も、この店の投稿が増えたら反映する。
+    if (!detailPhotoSession && isDisplayingDetailForShop(key)) {
+      prepareMapDiscoveryDetailPhotos(key);
     }
+    const session = detailPhotoSession;
+    if (session?.shopId !== key) return;
+    updateDetailPhotoSyncStatus(key);
+    if (session.loading) {
+      session.photosChangedDuringLoad = true;
+      return;
+    }
+    session.offset = 0;
+    session.done = false;
+    renderDetailPhotoTail(session);
+    if (!session.photos.length) void loadNextDetailPhotos(session, DETAIL_PHOTO_FIRST_PAGE);
   };
 
   function getOriginShop(shop) {
     if (!shop?.parent) return null;
     const origin = findShop(shop.parent);
     return origin && origin.name !== 'ダミー' ? origin : null;
+  }
+
+  function getIOSViewportShopCount() {
+    if (!map?.getSize || typeof L === 'undefined') return 0;
+    const size = map.getSize();
+    const padding = getSafeAreaPadding();
+    const bounds = L.latLngBounds(
+      map.containerPointToLatLng(padding.topLeft),
+      map.containerPointToLatLng([Math.max(padding.topLeft.x, size.x - padding.bottomRight.x), Math.max(padding.topLeft.y, size.y - padding.bottomRight.y)])
+    );
+    return getFilteredShops().filter(shop => bounds.contains([Number(shop.lat), Number(shop.lng)])).length;
   }
 
   function updateRailHeader() {
@@ -1768,22 +2208,34 @@
       name: IS_JIRO_ONLY_MODE ? 'カテゴリ・店名順' : '店名 あ→ん'
     };
     if (heading) {
-      heading.textContent = state.searchResultMode?.active
-        ? `「${state.searchResultMode.query}」の検索結果`
+      heading.textContent = ADAPTIVE_MAP_UI && state.iosNowRequested && isRequestingLocation
+        ? '現在地の近くを探しています…'
+        : ADAPTIVE_MAP_UI && state.iosNowRequested && nearbyMode && userLocation && showOpenOnly && !window.isLocationUpdatesPaused?.()
+        ? '現在地の近く・営業中'
+        : state.searchResultMode?.active
+        ? (state.searchResultMode.query ? `「${state.searchResultMode.query}」の検索結果` : state.shopSearchNewOnly ? '新店舗' : '絞り込み結果')
+        : ADAPTIVE_MAP_UI ? ({ center: '近くのお店', current: '現在地の近く', open: '営業中を優先', name: '店名順' })[state.sort] || '近くのお店'
         : state.sort === 'center' ? '中心から近いお店' : labels[state.sort];
     }
     const index = Math.max(0, state.visibleShops.findIndex(item => String(item.shop.id) === String(state.activeShopId)));
     const total = Math.max(state.totalShopCount, state.visibleShops.length);
-    if (position) position.textContent = state.visibleShops.length ? `${index + 1} / ${total}` : '0 / 0';
+    if (position) position.textContent = ADAPTIVE_MAP_UI
+      ? `${state.visibleShops.length}件表示`
+      : state.visibleShops.length ? `${index + 1} / ${total}` : '0 / 0';
+    if (ADAPTIVE_MAP_UI) document.dispatchEvent(new Event('mapdiscovery:change'));
   }
 
   function beginRailGesture(event) {
     const rail = event.currentTarget;
-    // カード内のボタン／リンクはドラッグ対象にせず、それぞれの操作を優先する。
-    if (event.target.closest('[data-card-action]')) return;
+    // Mouse clicks keep button actions. Touches may start a native horizontal
+    // scroll on a button too; track them so the selected shop follows the rail.
+    if (event.pointerType === 'mouse' && event.target.closest('[data-card-action]')) return;
+    window.clearTimeout(state.railSettleTimer);
+    state.railUserScrollPending = true;
+    state.suppressRailUntil = 0;
     const card = event.target.closest('.map-a-card');
     state.railGestureStartIndex = getNearestRailIndex(rail);
-    state.railGestureStartShopId = card?.dataset.shopId || null;
+    state.railGestureStartShopId = findShop(card?.dataset.shopId)?.id ?? null;
     state.railGestureStartX = event.clientX;
     state.railGestureStartScrollLeft = rail.scrollLeft;
 
@@ -1820,6 +2272,7 @@
       clearRailDrag(event.currentTarget, event.pointerId);
     }
     if (Math.abs(deltaX) <= 6) {
+      state.railUserScrollPending = false;
       // Pointer Capture 中は click の対象がカード列へ変わることがあるため、
       // カード本体のクリックはここで確実に詳細モーダルまで開く。
       if (startShopId) {
@@ -1836,6 +2289,7 @@
     if (wasMouseDrag) {
       // ドラッグ後にカード列を強制的に動かし直すと、手を離した位置から
       // 別のカードへ跳んだように見える。現在位置のカードだけを選択する。
+      state.railUserScrollPending = false;
       selectRailAt(getNearestRailIndex(event.currentTarget), true);
       return;
     }
@@ -1865,7 +2319,7 @@
     const rail = event.currentTarget;
     if (state.railDragPointerId !== null) return;
     window.clearTimeout(state.railSettleTimer);
-    if (Date.now() < state.suppressRailUntil) return;
+    if (!state.railUserScrollPending || Date.now() < state.suppressRailUntil) return;
     state.railSettleTimer = window.setTimeout(() => {
       // Some Android webviews cancel or retarget pointerup during native scrolling.
       // Use the settled scroll position as the source of truth in that case.
@@ -1874,11 +2328,15 @@
         state.suppressCardClickUntil = Date.now() + 300;
       }
       const nearest = getNearestRailIndex(rail);
+      state.railUserScrollPending = false;
       selectRailAt(nearest, true);
     }, 180);
   }
 
   function handleRailScrollEnd(event) {
+    if (!state.railUserScrollPending || Date.now() < state.suppressRailUntil) return;
+    window.clearTimeout(state.railSettleTimer);
+    state.railUserScrollPending = false;
     const rail = event.currentTarget;
     const activeIndex = Math.max(0, state.visibleShops.findIndex(item => String(item.shop.id) === String(state.activeShopId)));
     const nearest = getNearestRailIndex(rail);
@@ -1910,6 +2368,7 @@
     const card = cards[index];
     const item = state.visibleShops[index];
     if (!rail || !card || !item) return;
+    state.railUserScrollPending = false;
     state.suppressRailUntil = Date.now() + 430;
     rail.scrollTo({ left: Math.max(0, card.offsetLeft - 14), behavior: smooth ? 'smooth' : 'auto' });
     selectRailAt(index, fromUser, smooth ? 240 : 0);
@@ -1930,7 +2389,8 @@
     const action = event.target.closest('[data-card-action]');
     const card = event.target.closest('.map-a-card');
     if (!card) return;
-    const shopId = card.dataset.shopId;
+    const shopId = findShop(card.dataset.shopId)?.id;
+    if (shopId == null) return;
     if (action) {
       if (Date.now() < state.suppressCardClickUntil) {
         event.preventDefault();
@@ -1960,8 +2420,11 @@
   function activateShopFromCard(shopId) {
     const shop = findShop(shopId);
     if (!shop) return;
-    selectMapShop(shop.id);
-    updateRailCardSelection();
+    if (String(state.activeShopId) !== String(shop.id)) {
+      selectMapShop(shop.id);
+      updateRailCardSelection();
+    }
+    if (ADAPTIVE_MAP_UI) revealIOSMapShop(shop.id);
   }
 
   function selectMapShop(shopId) {
@@ -1969,6 +2432,7 @@
     if (typeof selectMapMarker === 'function' && markers?.[shopId]) selectMapMarker(shopId);
     syncSelectedShopIndicator(shopId);
     updateRailHeader();
+    window.syncNativeMapFilter?.();
   }
 
   function syncMapSelection() {
@@ -1976,6 +2440,7 @@
       selectMapMarker(state.activeShopId);
     }
     syncSelectedShopIndicator(state.activeShopId);
+    window.syncNativeMapFilter?.();
   }
 
   function syncSelectedShopIndicator(shopId) {
@@ -1991,6 +2456,12 @@
     ensureMapShopLabelPane();
     const position = [Number(shop.lat), Number(shop.lng)];
     const categoryColor = getMapLayerMarkerColor(shop);
+    const listMode = document.documentElement.classList.contains('ios-duo-map-list');
+    const pane = listMode ? 'overlayPane' : 'mapSelectedShopMarkerPane';
+    if (selectedShopIndicator && selectedShopIndicator.options.pane !== pane) {
+      selectedShopIndicator.remove();
+      selectedShopIndicator = null;
+    }
     if (!selectedShopIndicator) {
       selectedShopIndicator = L.circleMarker(position, {
         radius: 13,
@@ -2001,15 +2472,15 @@
         fillOpacity: 1,
         interactive: false,
         bubblingMouseEvents: false,
-        pane: 'mapSelectedShopMarkerPane',
+        pane,
         className: 'map-a-selected-pin-indicator'
       }).addTo(map);
-      syncMapShopLabels();
-      return;
+    } else {
+      selectedShopIndicator.setLatLng(position);
+      selectedShopIndicator.setStyle({ fillColor: categoryColor });
     }
-    selectedShopIndicator.setLatLng(position);
-    selectedShopIndicator.setStyle({ fillColor: categoryColor });
-    selectedShopIndicator.bringToFront();
+    if (listMode) syncListPinOrder();
+    else selectedShopIndicator.bringToFront();
     syncMapShopLabels();
   }
 
@@ -2029,6 +2500,7 @@
   }
 
   function maybeZoomOutForCard(shop) {
+    if (ADAPTIVE_MAP_UI) { revealIOSMapShop(shop.id); return; }
     if (!map || state.cardMapBehavior !== 'zoomout' || isShopInSafeArea(shop)) return;
     const currentZoom = map.getZoom();
     let targetZoom = currentZoom;
@@ -2050,6 +2522,18 @@
     const root = document.getElementById('map-a-root');
     const cardRegion = root?.querySelector('.map-a-card-region');
     const dock = root?.querySelector('.map-a-command-dock');
+    if (document.documentElement.classList.contains('ios-duo-map-list')) {
+      return { topLeft: L.point(28, 28), bottomRight: L.point(28, 84) };
+    }
+    if (document.documentElement.classList.contains('ios-map-discovery')) {
+      const mapRect = map.getContainer().getBoundingClientRect();
+      const topbar = root.querySelector('.ios-map-top-controls')?.getBoundingClientRect();
+      const sheet = cardRegion?.getBoundingClientRect();
+      return {
+        topLeft: L.point(28, Math.min(mapSize.y - 80, Math.max(28, (topbar?.bottom || mapRect.top) - mapRect.top + 32))),
+        bottomRight: L.point(28, Math.min(mapSize.y - 80, Math.max(28, mapRect.bottom - (sheet?.top || mapRect.bottom) + 32)))
+      };
+    }
     const covered = Math.max(190, (cardRegion?.offsetHeight || 148) + (dock?.offsetHeight || 52) + 22);
     return {
       topLeft: L.point(26, 26),
@@ -2064,18 +2548,84 @@
     const shopPixel = map.project([Number(shop.lat), Number(shop.lng)], zoom);
     const point = shopPixel.subtract(centerPixel).add(size.divideBy(2));
     const padding = getSafeAreaPadding();
+    if (ADAPTIVE_MAP_UI) {
+      const mapRect = map.getContainer().getBoundingClientRect();
+      for (const selector of ['.map-a-layer-trigger', '#map-a-location-trigger']) {
+        const control = document.querySelector(selector);
+        if (!control || getComputedStyle(control).visibility === 'hidden') continue;
+        const rect = control.getBoundingClientRect();
+        const x = point.x + mapRect.left, y = point.y + mapRect.top;
+        if (x >= rect.left - 22 && x <= rect.right + 22 && y >= rect.top - 22 && y <= rect.bottom + 22) return false;
+      }
+    }
     return point.x >= padding.topLeft.x && point.x <= size.x - padding.bottomRight.x &&
       point.y >= padding.topLeft.y && point.y <= size.y - padding.bottomRight.y;
   }
 
   function panShopIntoSafeArea(shop, animate) {
     if (!map || !shop) return;
+    if (ADAPTIVE_MAP_UI && window.isIOSMapGestureActive?.()) return;
     const padding = getSafeAreaPadding();
     map.panInside([Number(shop.lat), Number(shop.lng)], {
       paddingTopLeft: padding.topLeft,
       paddingBottomRight: padding.bottomRight,
       animate
     });
+  }
+
+  function revealIOSMapShop(shopId, { centerBesideList = false, initialListZoom } = {}) {
+    const shop = findShop(shopId);
+    if (!map || !shop || !hasValidMapCoordinates(shop)) return;
+    if (window.isIOSMapGestureActive?.()) {
+      state.pendingIOSMapShop = { id: shop.id, centerBesideList, initialListZoom };
+      return;
+    }
+    state.pendingIOSMapShop = null;
+    window.restoreIOSMapControls?.();
+    const list = centerBesideList && document.documentElement.classList.contains('ios-duo-map-list')
+      ? document.querySelector('#map-a-root .map-a-card-region')
+      : null;
+    if (!list && isShopInSafeArea(shop)) return;
+    const zoom = initialListZoom ?? map.getZoom();
+    let focus = [Number(shop.lat), Number(shop.lng)];
+    if (list) {
+      const view = map.getContainer().getBoundingClientRect();
+      const controls = document.querySelector('.map-a-layer-trigger')?.getBoundingClientRect();
+      const header = document.querySelector('.ios-map-top-controls')?.getBoundingClientRect();
+      const detail = document.querySelector('#shop-detail-modal.active .modal-content');
+      const left = Math.max(view.left, list.getBoundingClientRect().right, detail?.getBoundingClientRect().right ?? view.left);
+      const right = Math.min(view.right, controls?.width ? controls.left : view.right);
+      const top = Math.min(view.bottom, Math.max(view.top, header?.bottom ?? view.top));
+      if (left < right && top < view.bottom) {
+        const x = (left + right) / 2 - view.left;
+        const y = (top + view.bottom) / 2 - view.top;
+        const offset = L.point(x - view.width / 2, y - view.height / 2);
+        const center = map.unproject(map.project(focus, zoom).subtract(offset), zoom);
+        window.pauseMapCurrentLocationForSearch?.();
+        const nativeCamera = window.webkit?.messageHandlers?.nativeMapCamera;
+        if (nativeCamera && document.documentElement.classList.contains('ios-native')) {
+          nativeCamera.postMessage(JSON.stringify({
+            listFocus: { id: String(shop.id), lat: focus[0], lng: focus[1], x: x / view.width, y: y / view.height,
+              requiresDetail: !!detail,
+              camera: initialListZoom ? { lat: center.lat, lng: center.lng, zoom } : undefined }
+          }));
+          return;
+        }
+        focus = center;
+      }
+    }
+    markProgrammaticMapMove('ios-selected-shop');
+    // Reset Leaflet's pixel origin on a list focus, including after Android
+    // resized the viewport while a pan or a touch zoom was settling.
+    setMapViewAtFocus(focus, zoom, { animate: false, reset: !!list });
+    window.syncNativeMapCamera?.();
+  }
+
+  function cancelPendingShopCameraMove() {
+    state.pendingIOSMapShop = null;
+    state.railUserScrollPending = false;
+    window.clearTimeout(state.railSettleTimer);
+    window.clearTimeout(state.mapMoveTimer);
   }
 
   function markProgrammaticMapMove(source) {
@@ -2092,6 +2642,7 @@
     syncAdjustControls();
     switchAdjustTab(state.searchResultMode?.active ? 'sort' : state.adjustTab);
     document.getElementById('map-a-adjust-panel')?.classList.add('is-open');
+    if (ADAPTIVE_MAP_UI) document.documentElement.classList.add('ios-map-adjust-open');
     document.getElementById('map-a-adjust-panel')?.setAttribute('aria-hidden', 'false');
     document.getElementById('map-a-scrim')?.classList.add('is-open');
     document.getElementById('map-a-adjust-trigger')?.setAttribute('aria-expanded', 'true');
@@ -2105,6 +2656,7 @@
       return false;
     }
     panel?.classList.remove('is-open');
+    document.documentElement.classList.remove('ios-map-adjust-open');
     panel?.setAttribute('aria-hidden', 'true');
     document.getElementById('map-a-scrim')?.classList.remove('is-open');
     document.getElementById('map-a-adjust-trigger')?.setAttribute('aria-expanded', 'false');
@@ -2338,7 +2890,8 @@
       setChecked('map-a-filter-unvisited', false);
       setChecked('map-a-filter-visited', false);
       showOpenOnly = true;
-      advancedFilterSettings.categories = readDefaultFilterCategories();
+      setMapCategorySelection('default');
+      syncAppliedSearchCategories();
       advancedFilterSettings.wantToGo = false;
       advancedFilterSettings.favorite = false;
       advancedFilterSettings.newShop = false;
@@ -2498,6 +3051,7 @@
     syncMapColorLegend();
     syncMapLayerControls();
     syncMapUiSetting();
+    if (ADAPTIVE_MAP_UI) document.dispatchEvent(new Event('mapdiscovery:change'));
   }
 
   function syncMapColorLegend() {
@@ -2556,6 +3110,7 @@
     applyMapLayerMarkerStyles();
     syncMapColorLegend();
     syncMapLayerControls();
+    window.syncNativeMapFilter?.();
   }
 
   function syncMapLayerControls() {
@@ -2563,6 +3118,8 @@
     if (root) root.dataset.mapColorMode = state.mapColorMode;
     const toggle = document.getElementById('map-a-label-toggle');
     if (toggle) toggle.checked = state.mapLabelsVisible;
+    const clusterToggle = document.getElementById('map-a-cluster-toggle');
+    if (clusterToggle) clusterToggle.checked = state.mapClusterPins;
     document.querySelectorAll('[data-map-a-color-mode]').forEach(button => {
       const active = button.dataset.mapAColorMode === state.mapColorMode;
       button.classList.toggle('is-active', active);
@@ -2598,21 +3155,43 @@
   }
 
   function handleCurrentLocationClick() {
-    const legacyButton = document.getElementById('btn-nearby');
-    if (!legacyButton || legacyButton.disabled) return;
-    legacyButton.click();
+    const locationState = window.getMapCurrentLocationState?.();
+    // 追従中に押した場合は明示的にオフにする。手で地図を動かして
+    // 一時停止中なら、オフではなく追従を再開する。
+    if (locationState?.enabled && !locationState.paused && typeof window.disableMapCurrentLocation === 'function') {
+      window.disableMapCurrentLocation();
+    } else if (typeof window.requestMapCurrentLocation === 'function') {
+      window.requestMapCurrentLocation();
+    } else {
+      const legacyButton = document.getElementById('btn-nearby');
+      if (!legacyButton || legacyButton.disabled) return;
+      legacyButton.click();
+    }
     syncCurrentLocationButton();
     window.setTimeout(syncCurrentLocationButton, 250);
     window.setTimeout(syncCurrentLocationButton, 12000);
   }
 
+  function isDiscoveryLocationCameraPending() {
+    return startupLocationRequestInProgress || isRequestingLocation || locationCameraMoveInProgress;
+  }
+
   function syncCurrentLocationButton() {
+    syncDistanceOriginIndicator();
     const button = document.getElementById('map-a-location-trigger');
     if (!button) return;
+    const cameraPending = isDiscoveryLocationCameraPending();
+    if (ADAPTIVE_MAP_UI && cameraPending !== state.locationCameraPending) {
+      state.locationCameraPending = cameraPending;
+      document.dispatchEvent(new Event('mapdiscovery:change'));
+    }
     const paused = window.isLocationUpdatesPaused?.() === true;
     const loading = !!isRequestingLocation;
-    const active = !!userLocation && !!locationMapCentered && !loading;
-    const following = active && !!followUserLocation;
+    // 地図の移動完了イベントはiOSのMapKit連携では遅れることがある。
+    // 追従を要求した時点から青くし、測位中も現在地へ戻る操作が
+    // 有効であることを一貫して示す。
+    const following = !paused && !!followUserLocation;
+    const active = following;
     button.classList.toggle('is-active', active);
     button.classList.toggle('is-loading', loading);
     button.classList.toggle('is-following', following);
@@ -2639,7 +3218,7 @@
         ? '検索結果を営業中の店舗だけ表示中。全店舗表示に戻す'
         : '検索結果を全店舗表示中。営業中のみに絞る');
       const label = document.getElementById('map-a-open-label');
-      if (label) label.textContent = openOnly ? '営業中' : '全店舗';
+      if (label) label.textContent = '営業中';
       return;
     }
     const hasScheduledTime = advancedFilterSettings.day !== '' && advancedFilterSettings.time !== '';
@@ -2653,7 +3232,7 @@
         ? '営業中の店舗だけ表示中。全店舗表示に戻す'
         : '全店舗を表示中。営業中のみに絞る');
     const label = document.getElementById('map-a-open-label');
-    if (label) label.textContent = hasScheduledTime ? '指定時間' : showOpenOnly ? '営業中' : '全店舗';
+    if (label) label.textContent = '営業中';
   }
 
   function syncFilterLabel() {
@@ -2685,9 +3264,45 @@
     const input = document.getElementById('map-a-search-input');
     if (!surface || !input) return;
     const wasOpen = surface.classList.contains('is-open');
+    if (!wasOpen) {
+      state.shopSearchCategoryMode = getMapCategoryMode();
+      state.shopSearchCategories = state.shopSearchCategoryMode === 'default' ? null : [...getEffectiveAdjustCategorySelection()];
+      state.shopSearchNewOnly = state.searchResultMode?.active ? !!state.searchResultMode.newOnly : !!advancedFilterSettings.newShop;
+    }
     surface.classList.add('is-open');
     surface.setAttribute('aria-hidden', 'false');
     document.body.classList.add('map-a-search-open');
+    // iOS はタップイベント内で input を focus しないと、表示直後でも
+    // ソフトキーボードを開かないことがある。結果描画より先に実行する。
+    const focusSearchInput = () => {
+      try {
+        // iOSはユーザー操作中の通常のfocusをキーボード表示に結びつける。
+        // preventScroll付きのfocusは、WKWebViewではキーボードを出さないことがある。
+        if (options.fromUserGesture) input.focus();
+        else input.focus({ preventScroll: true });
+      } catch (_) {
+        input.focus();
+      }
+      if (typeof input.setSelectionRange === 'function') {
+        const end = input.value.length;
+        try { input.setSelectionRange(end, end); } catch (_) {}
+      }
+    };
+    focusSearchInput();
+    // The search surface fades in from `visibility:hidden`. On iOS/WKWebView,
+    // focusing while that transition is still starting can leave the field
+    // focused without presenting the software keyboard. Retry after the
+    // surface is visible, while retaining the original user gesture path.
+    if (!wasOpen && options.fromUserGesture) {
+      window.setTimeout(() => {
+        if (surface.classList.contains('is-open')) focusSearchInput();
+      }, 260);
+      surface.addEventListener('transitionend', event => {
+        if (event.propertyName === 'opacity' && surface.classList.contains('is-open')) {
+          focusSearchInput();
+        }
+      }, { once: true });
+    }
     if (!wasOpen && state.searchResultMode?.active) {
       input.value = state.searchResultMode.query;
     }
@@ -2699,21 +3314,7 @@
     }
     syncShopSearchCategoryControls();
     renderSearchResults();
-    // Keep the search action feeling immediate on mobile.  The surface fades in,
-    // so focus once synchronously (to stay inside the tap gesture) and retry
-    // after the first paint for WebKit/Android WebView keyboards.
-    const focusSearchInput = () => {
-      try {
-        input.focus({ preventScroll: true });
-      } catch (_) {
-        input.focus();
-      }
-      if (typeof input.setSelectionRange === 'function') {
-        const end = input.value.length;
-        try { input.setSelectionRange(end, end); } catch (_) {}
-      }
-    };
-    focusSearchInput();
+    // 描画後の再試行は、Android WebView での表示安定化用。
     requestAnimationFrame(focusSearchInput);
     setTimeout(focusSearchInput, 120);
   }
@@ -3055,8 +3656,8 @@
     if (state.searchTab === 'photo') renderSearchResults();
   };
 
-  function getShopSearchCategorySummary() {
-    const selected = getEffectiveShopSearchCategorySelection();
+  function getShopSearchCategorySummary(selected = getEffectiveShopSearchCategorySelection(), categoryMode = state.shopSearchCategoryMode) {
+    if (categoryMode === 'default') return '初期設定';
     const allValues = getAllAdjustCategoryValues();
     if (allValues.length > 0 && allValues.every(value => selected.has(value))) return 'すべて';
     const iekeiValues = getAdjustCategoryOptions('iekei').map(option => option.value);
@@ -3126,38 +3727,38 @@
     const selected = getEffectiveShopSearchCategorySelection();
     const allValues = getAllAdjustCategoryValues();
     document.querySelectorAll('[data-map-a-search-category]').forEach(button => {
-      const active = selected.has(button.dataset.mapASearchCategory);
+      const active = state.shopSearchCategoryMode === 'selected' && selected.has(button.dataset.mapASearchCategory);
       button.classList.toggle('is-active', active);
       button.setAttribute('aria-pressed', String(active));
     });
     document.querySelectorAll('[data-map-a-search-category-group]').forEach(button => {
       const values = getAdjustCategoryOptions(button.dataset.mapASearchCategoryGroup).map(option => option.value);
-      const active = values.length > 0 && values.every(value => selected.has(value));
+      const active = state.shopSearchCategoryMode === 'selected' && values.length > 0 && values.every(value => selected.has(value));
       button.classList.toggle('is-active', active);
       button.setAttribute('aria-pressed', String(active));
     });
-    const allSelected = allValues.length > 0 && allValues.every(value => selected.has(value));
+    const allSelected = state.shopSearchCategoryMode === 'all';
     const allButton = document.querySelector('[data-map-a-search-category-all]');
     allButton?.classList.toggle('is-active', allSelected);
     allButton?.setAttribute('aria-pressed', String(allSelected));
   }
 
   function getEffectiveShopSearchCategorySelection() {
+    const defaults = readDefaultFilterCategories();
     return new Set(state.shopSearchCategories === null
-      ? getAllAdjustCategoryValues()
+      ? (defaults.length ? defaults : getAllAdjustCategoryValues())
       : state.shopSearchCategories);
   }
 
   function storeShopSearchCategorySelection(selected) {
-    const allValues = getAllAdjustCategoryValues();
-    state.shopSearchCategories = allValues.length > 0 && allValues.every(value => selected.has(value))
-      ? null
-      : allValues.filter(value => selected.has(value));
+    const values = getAllAdjustCategoryValues().filter(value => selected.has(value));
+    state.shopSearchCategories = values.length ? values : null;
+    state.shopSearchCategoryMode = values.length ? 'selected' : 'default';
   }
 
   function toggleShopSearchCategory(category) {
     if (!category) return;
-    const selected = getEffectiveShopSearchCategorySelection();
+    const selected = new Set(state.shopSearchCategoryMode === 'selected' ? state.shopSearchCategories : []);
     if (selected.has(category)) selected.delete(category);
     else selected.add(category);
     storeShopSearchCategorySelection(selected);
@@ -3168,12 +3769,9 @@
   function toggleShopSearchCategoryGroup(group) {
     const values = getAdjustCategoryOptions(group).map(option => option.value);
     if (!values.length) return;
-    const selected = getEffectiveShopSearchCategorySelection();
+    const selected = new Set(state.shopSearchCategoryMode === 'selected' ? state.shopSearchCategories : []);
     const groupSelected = values.every(value => selected.has(value));
-    values.forEach(value => {
-      if (groupSelected) selected.delete(value);
-      else selected.add(value);
-    });
+    values.forEach(value => groupSelected ? selected.delete(value) : selected.add(value));
     storeShopSearchCategorySelection(selected);
     syncShopSearchCategoryControls();
     renderSearchResults();
@@ -3181,6 +3779,14 @@
 
   function resetShopSearchCategories() {
     state.shopSearchCategories = null;
+    state.shopSearchCategoryMode = 'default';
+    syncShopSearchCategoryControls();
+    renderSearchResults();
+  }
+
+  function showAllShopSearchCategories() {
+    state.shopSearchCategories = getAllAdjustCategoryValues();
+    state.shopSearchCategoryMode = 'all';
     syncShopSearchCategoryControls();
     renderSearchResults();
   }
@@ -3292,8 +3898,8 @@
 
   function renderShopSearchResults(container, query) {
     const normalized = normalizeSearch(query);
-    const center = getMapFocusLatLng();
-    const distanceOrigin = userLocation || center;
+    const distanceContext = getDisplayDistanceContext();
+    const distanceOrigin = distanceContext.origin;
     const selectedCategories = Array.from(getEffectiveShopSearchCategorySelection());
     const hasCategoryFilter = state.shopSearchCategories !== null;
     const hasNewFilter = state.shopSearchNewOnly;
@@ -3314,9 +3920,7 @@
     let candidates = (Array.isArray(shops) ? shops : []).filter(shop =>
       shop.name !== 'ダミー' && hasValidMapCoordinates(shop)
     );
-    if (hasCategoryFilter) {
-      candidates = candidates.filter(shop => selectedCategories.includes(shop.category));
-    }
+    candidates = candidates.filter(shop => selectedCategories.includes(shop.category));
     if (hasNewFilter) {
       candidates = candidates.filter(hasNewShopMarker);
     }
@@ -3350,7 +3954,7 @@
     if (hasNewFilter) summaryConditions.push('新店舗');
     const summary = summaryConditions.length
       ? `${summaryConditions.join('・')}の登録店舗`
-      : '地図の中心付近にある登録店舗';
+      : distanceContext.current ? '現在地の近くにある登録店舗' : '地図の中心付近にある登録店舗';
     const localResults = candidates.length
       ? `${renderShopSearchToolbar(showSort)}
         ${renderShopSearchUpdatedAt()}
@@ -3358,9 +3962,9 @@
         <div class="map-a-search-summary">${summary}</div>
         <div class="map-a-result-list">
           ${candidates.map(({ shop, distance }) => {
-          const status = getOpenStatus(shop.openingHours);
-          const statusLabel = !shop.openingHours
-            ? (shop.closed ? '閉店' : '営業時間不明')
+          const status = getShopOpenStatus(shop);
+          const statusLabel = isShopPermanentlyClosed(shop) ? '閉店済み' : !shop.openingHours
+            ? (isShopPermanentlyClosed(shop) ? '閉店済み' : '営業時間不明')
             : status.state === 'open' ? '営業中' : status.state === 'soon' ? '閉店間近' : '時間外';
           const isVisited = !!visits?.[shop.id]?.logs?.length;
           const newShopOpenLabel = hasNewFilter ? getNewShopOpenLabel(shop) : '';
@@ -3372,7 +3976,7 @@
             <button class="map-a-result-row" type="button" data-map-a-shop-result="${escapeAttribute(shop.id)}">
               <span class="map-a-result-icon ${isVisited ? 'is-visited' : ''}" aria-hidden="true">${isVisited ? '✓' : '🍜'}</span>
               <span class="map-a-result-copy"><strong>${escapeText(shop.name)}</strong><span>${escapeText(getShortCategoryName(shop.category, shop.sourceType))} · ${escapeText(shop.area || '')} · ${statusLabel}</span>${newShopOpenLabel ? `<span class="map-a-result-open-date">${escapeText(newShopOpenLabel)}</span>` : ''}</span>
-              <span class="map-a-result-distance">${Number.isFinite(distance) ? formatDistance(distance) : ''}</span>
+              <span class="map-a-result-distance" title="${escapeAttribute(getShopDisplayDistance(shop, distanceContext).label)}" aria-label="${escapeAttribute(getShopDisplayDistance(shop, distanceContext).label)}">${renderDistanceLabel(distance, distanceContext)}</span>
             </button>
             <div class="map-a-result-actions">
               <button class="map-a-result-detail" type="button" data-map-a-shop-detail="${escapeAttribute(shop.id)}">詳細</button>
@@ -3391,7 +3995,10 @@
         ${renderShopSearchUpdatedAt()}
         <div class="map-a-search-state map-a-search-state-compact"><strong>登録店舗には見つかりませんでした</strong><span>${hasSearchFilter ? '絞り込み条件を変えてお試しください。' : 'Google Mapsの候補も確認できます。'}</span></div>`;
 
-    container.innerHTML = `${localResults}${normalized ? renderGoogleShopResults(query) : ''}`;
+    const mapAction = ADAPTIVE_MAP_UI && totalCount > 0
+      ? `<button class="ios-map-show-results" type="button" data-map-a-show-results>${icons.map}<span>この条件で地図に表示</span><span>${totalCount}件</span></button>`
+      : '';
+    container.innerHTML = `${mapAction}${localResults}${normalized ? renderGoogleShopResults(query) : ''}`;
   }
 
   function renderGoogleShopResults(query) {
@@ -3802,6 +4409,7 @@
       enterSearchResultMode(shop, query);
       const selectionToken = state.searchResultRenderToken;
       if (map && Number.isFinite(Number(shop.lat)) && Number.isFinite(Number(shop.lng))) {
+        if (ADAPTIVE_MAP_UI) window.restoreIOSMapControls?.();
         markProgrammaticMapMove('shop-search');
         // 店舗マーカーをカード領域で隠れない画面上の十字位置へ合わせる。
         setMapViewAtFocus(
@@ -3809,6 +4417,7 @@
           Math.max(13, map.getZoom()),
           { animate: true }
         );
+        if (ADAPTIVE_MAP_UI && window.isIOSMapGestureActive?.()) revealIOSMapShop(shop.id);
       }
       setTimeout(() => {
         if (selectionToken !== state.searchResultRenderToken
@@ -3862,7 +4471,7 @@
       updateMarkers();
       renderShopList();
       requestAnimationFrame(() => {
-        map.invalidateSize({ pan: false, animate: false });
+        invalidateMainMapSize();
         if (mode === 'a') renderRail({ preserveActive: true });
       });
     }
@@ -3919,7 +4528,7 @@
 
   function syncMapDiscoveryUpdatedAt() {
     const text = getMapDiscoveryUpdatedAtText();
-    document.querySelectorAll('#map-a-adjust-updated-at, #map-a-search-updated-at').forEach(element => {
+    document.querySelectorAll('.map-a-adjust-updated-at, #map-a-search-updated-at').forEach(element => {
       element.textContent = text;
     });
   }
@@ -3938,8 +4547,195 @@
   }
 
   window.setMapUiMode = setMapUiMode;
+  window.closeMapDiscoveryTopSurface = function (id) {
+    if (id === 'map-a-search-lineage-panel') closeSearchLineagePanel();
+    else if (id === 'map-a-search-surface') closeSearchSurface();
+    else if (id === 'map-a-layer-panel') closeMapLayerPanel();
+    else if (id === 'map-a-adjust-panel') closeAdjustPanel();
+  };
+  // Android統合版が家系／二郎の初期カテゴリを切り替えた後にだけ呼ぶ。
+  // Web/iOS 側では呼ばれないため、既存の表示設定には影響しない。
+  window.refreshMapDiscoveryDefaults = function refreshMapDiscoveryDefaults() {
+    state.defaultCategories = readDefaultFilterCategories();
+    syncAllControls();
+    if (!map) return;
+    updateMarkers();
+    renderShopList();
+    if (isMapUiA()) renderRail({ preserveActive: true });
+  };
   window.getShopMapLabel = getShopMapLabel;
   window.syncMapShopLabels = syncMapShopLabels;
   window.syncMapDiscoveryUpdatedAt = syncMapDiscoveryUpdatedAt;
+  // iOSの操作部品は既存の店舗・絞り込み・選択状態を共有する。
+  if (ADAPTIVE_MAP_UI) {
+    window.getMobileMapLineageFilters = () => {
+      const selected = state.mobileQuickCategories ? new Set(advancedFilterSettings.categories || []) : new Set();
+      const seen = new Set();
+      return getCategoryGroups().flatMap(group => getAdjustCategoryOptions(group)).filter(option => {
+        if (seen.has(option.value)) return false;
+        seen.add(option.value);
+        return true;
+      }).map(option => ({
+        value: option.value,
+        label: typeof getShortCategoryName === 'function' ? getShortCategoryName(option.value, option.group) : option.label,
+        color: getCategoryUiColor(option.value, option.group),
+        selected: selected.has(option.value)
+      }));
+    };
+    window.toggleMobileMapLineage = value => {
+      if (!getAllAdjustCategoryValues().includes(value)) return false;
+      const selected = new Set(state.mobileQuickCategories ? advancedFilterSettings.categories || [] : []);
+      if (selected.has(value)) selected.delete(value);
+      else selected.add(value);
+      setMapCategorySelection(selected.size ? 'selected' : 'default', [...selected]);
+      syncAppliedSearchCategories();
+      releaseForcedShopMarker();
+      syncAllControls();
+      if (typeof updateFilterSummary === 'function') updateFilterSummary();
+      updateMarkers();
+      renderShopList();
+      renderRail({ selectFirst: true, resetScroll: true });
+      updateDraftCount();
+      return true;
+    };
+    window.getMobileMapCategoryMode = getMapCategoryMode;
+    window.showAllMobileMapLineages = () => {
+      setMapCategorySelection(state.mobileAllCategories ? 'default' : 'all');
+      syncAppliedSearchCategories();
+      releaseForcedShopMarker();
+      syncAllControls();
+      if (typeof updateFilterSummary === 'function') updateFilterSummary();
+      refreshSearchResultMap({ selectFirst: true, resetScroll: true });
+      updateDraftCount();
+    };
+    window.revealIOSMapShop = revealIOSMapShop;
+    document.addEventListener('ios-map-layout-change', () => {
+      syncSelectedShopIndicator(state.activeShopId);
+      window.syncNativeMapFilter?.();
+    });
+    document.addEventListener('ios-map-controls-restored', () => {
+      const pending = state.pendingIOSMapShop;
+      state.pendingIOSMapShop = null;
+      if (pending) revealIOSMapShop(pending.id, pending);
+    });
+    function getIOSNowPhase() {
+      if (!state.iosNowRequested) return 'idle';
+      if (isRequestingLocation) return 'loading';
+      if (nearbyMode && userLocation && showOpenOnly && !window.isLocationUpdatesPaused?.()) return 'active';
+      return 'idle';
+    }
+    window.beginIOSMapNowSearch = () => {
+      if (isSearchResultMode()) clearSearchResultMode();
+      advancedFilterSettings.newShop = false;
+      state.shopSearchNewOnly = false;
+      delete state.openBeforeNewFilter;
+      state.forceShopId = null;
+      state.initialListShopId = null;
+      state.sort = 'current';
+      state.iosNowRequested = true;
+    };
+    window.endIOSMapNowSearch = () => {
+      if (!state.iosNowRequested) return;
+      state.iosNowRequested = false;
+      updateRailHeader();
+    };
+    window.refreshIOSMapViewportSummary = updateRailHeader;
+    window.showIOSMapClusterShops = ids => {
+      if (!map || !Array.isArray(ids)) return;
+      const points = ids.map(findShop).filter(hasValidMapCoordinates).map(shop => [Number(shop.lat), Number(shop.lng)]);
+      if (!points.length) return;
+      window.pauseLocationUpdatesForMapInteraction?.();
+      state.iosNowRequested = false;
+      state.sort = 'center';
+      const padding = getSafeAreaPadding();
+      markProgrammaticMapMove('cluster');
+      map.fitBounds(L.latLngBounds(points), { maxZoom: 18, paddingTopLeft: padding.topLeft, paddingBottomRight: padding.bottomRight, animate: false });
+      renderRail({ selectFirst: true, resetScroll: true });
+      window.syncNativeMapCamera?.();
+    };
+    window.openIOSMapShopDetail = shopId => {
+      const shop = findShop(shopId);
+      if (!shop || typeof showShopDetail !== 'function') return false;
+      showShopDetail(shop.id);
+      return true;
+    };
+    window.removeIOSMapShopPhoto = (shopId, url) => {
+      applyRailCardPhotos(shopId, getCachedRailCardPhotos(shopId).filter(photo => photo !== url));
+    };
+    window.getIOSMapDiscoveryState = () => ({
+      selectedId: state.activeShopId,
+      locationCameraPending: isDiscoveryLocationCameraPending(),
+      total: state.totalShopCount,
+      viewportCount: getIOSViewportShopCount(),
+      cardCount: state.visibleShops.length,
+      nowPhase: getIOSNowPhase(),
+      newOnly: isSearchResultMode() ? !!state.searchResultMode.newOnly : !!advancedFilterSettings?.newShop,
+      rows: state.visibleShops.map(({ shop, distance, distanceInfo }) => {
+        const { category, area, originLabel, photoURLs, cardHours, statusLabel } = getRailShopContent(shop);
+        return {
+          id: String(shop.id), name: shop.name, category, area, originLabel,
+          distance: formatDistance(distance),
+          distanceLabel: distanceInfo.label,
+          distanceFallback: distanceInfo.fallback,
+          isNew: hasNewShopMarker(shop),
+          color: typeof getMapCategoryColor === 'function' ? getMapCategoryColor(shop.category, shop.sourceType) : '#64748b',
+          photoURL: photoURLs[0] || '',
+          photoURLs: photoURLs.slice(0, 2),
+          hours: cardHours,
+          xURL: safeExternalUrl(getShopXURL(shop)),
+          mapURL: safeExternalUrl(shop.googleMapUrl) || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${Number(shop.lat)},${Number(shop.lng)}`)}`,
+          status: statusLabel
+        };
+      })
+    });
+    window.showMapDiscoverySearchResultsOnMap = () => {
+      const query = document.getElementById('map-a-search-input')?.value.trim() || '';
+      const ids = getSearchResultShopIds(query);
+      if (!ids.length) return false;
+      const first = findShop(ids[0]);
+      closeSearchSurface();
+      enterSearchResultMode(first, query);
+      if (map && typeof L !== 'undefined') {
+        markProgrammaticMapMove('search-overview');
+        const points = ids.map(findShop).filter(hasValidMapCoordinates).map(shop => [Number(shop.lat), Number(shop.lng)]);
+        const padding = getSafeAreaPadding();
+        map.fitBounds(L.latLngBounds(points), { maxZoom: 14, paddingTopLeft: padding.topLeft, paddingBottomRight: padding.bottomRight, animate: false });
+        window.syncNativeMapCamera?.();
+      }
+      return true;
+    };
+    window.toggleMapDiscoveryNewOnly = () => {
+      if (isSearchResultMode()) {
+        state.searchResultMode.newOnly = !state.searchResultMode.newOnly;
+        state.shopSearchNewOnly = state.searchResultMode.newOnly;
+        if (!state.shopSearchNewOnly) advancedFilterSettings.newShop = false;
+        if (!state.shopSearchNewOnly && !state.searchResultMode.query && state.searchResultMode.categoryMode === 'default') {
+          clearSearchResultMode();
+          if (typeof state.openBeforeNewFilter === 'boolean') {
+            showOpenOnly = state.openBeforeNewFilter;
+            delete state.openBeforeNewFilter;
+            refreshSearchResultMap({ selectFirst: true, resetScroll: true });
+            syncAllControls();
+          }
+          return;
+        }
+        state.searchResultMode.shopIds = getSearchResultShopIds(state.searchResultMode.query, state.searchResultMode);
+        state.searchResultMode.totalCount = state.searchResultMode.shopIds.length;
+        if (state.shopSearchNewOnly) state.searchResultMode.openOnly = false;
+      } else {
+        advancedFilterSettings.newShop = !advancedFilterSettings.newShop;
+        if (advancedFilterSettings.newShop) {
+          state.openBeforeNewFilter = !!showOpenOnly;
+          showOpenOnly = false;
+        } else if (typeof state.openBeforeNewFilter === 'boolean') {
+          showOpenOnly = state.openBeforeNewFilter;
+          delete state.openBeforeNewFilter;
+        }
+      }
+      if (typeof updateFilterSummary === 'function') updateFilterSummary();
+      refreshSearchResultMap({ selectFirst: true, resetScroll: true });
+      syncAllControls();
+    };
+  }
   syncMapDiscoveryUpdatedAt();
 })();
