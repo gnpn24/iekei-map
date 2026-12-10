@@ -164,6 +164,24 @@ html.ios-map-discovery.ios-map-active .leaflet-control-zoom { display:none; }
 html.ios-map-discovery.ios-map-active #map .leaflet-bottom.leaflet-right { left:12px; right:70px; bottom:calc(var(--ios-map-bottom-clearance) + var(--ios-map-sheet-height) + 8px); }
 html.ios-map-discovery #map .leaflet-control-attribution { float:left; margin:0; max-width:100%; padding:2px 5px; border-radius:5px; background:rgba(255,255,255,.93); color:#47504a; font-size:9px; }
 html.ios-native #map .leaflet-control-attribution { display:none; }
+
+html.mobile-web-map.ios-map-discovery.ios-map-active:not(.ios-large-map) {
+  --mobile-web-tab-bottom: var(--ios-map-nav-bottom, max(12px, env(safe-area-inset-bottom, 0px)));
+  --ios-map-bottom-clearance: calc(64px + var(--mobile-web-tab-bottom) + 4px);
+}
+html.mobile-web-map.ios-map-discovery.ios-map-active:not(.ios-large-map) #map-a-root:has(.map-a-card-region:is([data-ios-snap="card"], [data-ios-snap="peek"])) {
+  /* The card rail already reserves 12px below its cards. */
+  --ios-map-bottom-clearance: calc(64px + var(--mobile-web-tab-bottom) - 3px);
+}
+html.mobile-web-map.ios-map-discovery.ios-map-active:not(.ios-large-map) #map .leaflet-bottom.leaflet-right {
+  left: max(12px, env(safe-area-inset-left, 0px));
+  right: max(12px, env(safe-area-inset-right, 0px));
+  bottom: max(1px, calc(var(--mobile-web-tab-bottom) - 12px));
+}
+html.mobile-web-map.ios-map-discovery.ios-map-active:not(.ios-large-map) #map .leaflet-control-attribution {
+  padding: 0 4px;
+  line-height: 10px;
+}
 /* Four navigation destinations plus a separate nearby action, matching the reference. */
 html.ios-map-discovery .bottom-nav { left:12px!important; right:12px!important; bottom:var(--ios-map-nav-bottom, max(12px, env(safe-area-inset-bottom, 0px)))!important; height:64px!important; padding:0!important; gap:10px; align-items:stretch; border:0!important; background:transparent!important; box-shadow:none!important; backdrop-filter:none!important; -webkit-backdrop-filter:none!important; }
 html.ios-map-discovery .ios-map-nav-tabs { min-width:0; flex:1; display:flex; align-items:stretch; padding:5px; border-radius:32px; background:rgba(255,255,255,.78); border:1px solid rgba(255,255,255,.8); box-shadow:0 3px 18px #192e2326,inset 0 1px 0 #fff; backdrop-filter:blur(18px) saturate(1.45); -webkit-backdrop-filter:blur(18px) saturate(1.45); }
