@@ -2713,10 +2713,41 @@
       cursor: default;
     }
     
-    .lineage-node.selected {
-      outline: 4px solid rgba(196,30,58,.35);
+    .lineage-node.selected,
+    .lineage-node-group.selected .g-layer:nth-child(3) {
+      box-shadow: 0 0 0 2px #fff;
+      outline: 2px solid #211c18;
       outline-offset: 2px;
+    }
+
+    .lineage-node.selected {
       transform: translateY(-1px);
+    }
+
+    .lineage-node.selected[data-search-shop],
+    .lineage-node-group.selected[data-search-shop] .g-layer:nth-child(3) {
+      box-shadow: 0 0 0 4px #fff;
+      outline-width: 4px;
+      outline-offset: 4px;
+    }
+
+    :is(.lineage-node,.lineage-node-group).selected[data-search-shop]::after {
+      content: '検索結果';
+      position: absolute;
+      z-index: 11;
+      top: calc(100% - 8px);
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 2px 8px;
+      border: 2px solid #211c18;
+      border-radius: 999px;
+      background: #ffdf72;
+      color: #211c18;
+      font-size: 17px;
+      font-weight: 900;
+      line-height: 1.1;
+      white-space: nowrap;
+      pointer-events: none;
     }
     
     .lineage-node.g-yosh { background: #c62828; }
@@ -2772,10 +2803,6 @@
       display: flex; align-items: center; justify-content: center;
       border: 2px solid white;
       z-index: 10;
-    }
-    .lineage-node-group.selected .g-layer:nth-child(3) {
-      outline: 4px solid rgba(196,30,58,.35);
-      outline-offset: 2px;
     }
     .lineage-node-group .g-layer.g-yosh { background: #c62828; }
     .lineage-node-group .g-layer.g-yosh-light { background: #ef5350; }
@@ -2854,6 +2881,11 @@
       cursor: pointer;
     }
     .lineage-group-popup-item:hover { background: var(--ui-surface,#f3f4f6); }
+    .lineage-group-popup-item.search-match {
+      background: var(--ui-surface,#f3f4f6);
+      outline: 2px solid var(--tab-accent,#a82f22);
+      outline-offset: -2px;
+    }
     .lineage-group-popup-dot { width: 8px; height: 8px; border-radius: 2px; flex-shrink: 0; }
     .lineage-group-popup-name { font-size: 13px; font-weight: 600; color: var(--ui-ink,#111827); }
     .lineage-group-popup-area { font-size: 11px; color: var(--ui-muted,#9ca3af); }
@@ -6532,7 +6564,7 @@
   :root { color-scheme:dark; --tab-canvas:#1e1c1b; --tab-paper:#2b2826; --tab-ink:#f4eee8; --tab-muted:#beb3aa; --tab-rule:#514841; --tab-accent:#ffab97; }
   body,.app-container,.content { background:var(--tab-canvas); color:var(--tab-ink); }
   .header.tab-chrome { color:var(--tab-ink) !important; }
-  #tab-feed .feed-toolbar,#tab-feed .feed-post-card,
+  #tab-feed .feed-toolbar,
   .mypage-account-card,.profile-first-shop,.public-profile-metrics,.mypage-empty-state,
   .public-profile-page-heading,.public-profile-identity,
   .psp-header,.psp-shell,.modal-content,.modal-header,.modal-body,
@@ -6618,6 +6650,11 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
   .bottom-nav .nav-item { color:#ded5ce !important; }
   .bottom-nav .nav-item.active { color:var(--tab-accent) !important; }
   #tab-mypage .mypage-account-card { background:transparent !important;color:var(--tab-muted) !important; }
+  .play-store-prompt {
+    background:var(--tab-paper);
+    color:var(--tab-ink);
+    border-color:var(--ui-rule);
+  }
   /* Keep surfaces and their text together, including the discovery sheet overrides. */
   html[data-map-ui="a"] #shop-detail-modal :is(.modal-content,.modal-header,.modal-body) {
     background:var(--tab-paper) !important; color:var(--tab-ink) !important;
@@ -6636,6 +6673,11 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
   #shop-detail-modal #detail-page-btn { color:var(--tab-accent) !important; }
   #shop-detail-modal :is(#detail-hours-today,#detail-hours-all) :is(div,span,strong) { color:var(--tab-ink) !important; border-color:var(--tab-rule) !important; }
   #shop-detail-modal :is(.btn-primary,.btn-want.active,.btn-favorite.active) { background:var(--tab-accent) !important;color:#321b15 !important; }
+  :is(.feed-post-card,.jiro-feed-card) {
+    background:var(--tab-paper) !important;
+    border-color:#827369 !important;
+  }
+  .feed-post-card .feed-actions { border-top-color:var(--ui-rule); }
   .feed-post-card :is(.feed-user-name,.feed-shop-name,.feed-order-line,.feed-memo) { color:var(--tab-ink) !important; }
   .feed-post-card :is(.feed-user-meta,.feed-shop-meta) { color:var(--tab-muted) !important; }
   .feed-post-card :is(.feed-inline-follow,.feed-memo-more) { color:var(--tab-accent) !important; }
@@ -6649,10 +6691,14 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
   #tab-feed .feed-scope-tab[aria-selected="true"] { color:var(--tab-accent) !important;border-color:var(--tab-accent) !important; }
   #tab-mypage .public-profile-identity { background:transparent !important; }
   #tab-mypage .mypage-photo-grid { background:var(--tab-canvas);gap:3px; }
-  #tab-lineage :is(.lineage-node,.g-layer):not(.g-closed,.g-oud-light) .lineage-node-name { color:#fff; }
-  #tab-lineage :is(.lineage-node,.g-layer).g-oud-light .lineage-node-name { color:#000; }
-  #tab-lineage :is(.lineage-node,.g-layer).g-closed { color:#211b16 !important; }
-  #tab-lineage :is(.lineage-node,.g-layer).g-closed .lineage-node-name { color:inherit !important; }
+  #lineage-suggestions { background:var(--tab-paper); border-color:var(--ui-rule); }
+  #lineage-suggestions .lineage-sitem { border-top-color:var(--tab-rule); }
+  #lineage-suggestions .lineage-sitem:is(:hover,:active) { background:var(--ui-surface); }
+  #lineage-suggestions .lineage-smeta { color:var(--tab-muted); opacity:1; }
+  .lineage-group-popup { border-color:var(--ui-rule); }
+  #tab-lineage :is(.lineage-node,.g-layer) .lineage-node-name { color:#fff; }
+  #tab-lineage :is(.lineage-node,.g-layer):is(.g-yosh-light,.g-oud,.g-oud-light,.g-rokkaku,.g-musa,.g-taiki,.g-isse-light,.g-closed) .lineage-node-name { color:#171310; }
+  #tab-lineage .lineage-node-name .lineage-jump { color:inherit !important; }
   #tab-lineage .lineage-chip { box-shadow:none; }
 
   /* The public profile lives outside the My Page tab. */
@@ -6747,7 +6793,7 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
     color:#321b15;
   }
 
-  html.ios-native .map-a-adjust-panel {
+  html[data-map-ui="a"] .map-a-adjust-panel {
     --map-a-paper:var(--tab-canvas);
     --map-a-ink:var(--tab-ink);
     --map-a-muted:var(--tab-muted);
@@ -6755,54 +6801,54 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
     --map-a-brand:var(--tab-accent);
     color:var(--map-a-ink);
   }
-  html.ios-native .map-a-adjust-panel :is(.map-a-close-button,.map-a-adjust-tabs,.map-a-adjust-footer) {
+  html[data-map-ui="a"] .map-a-adjust-panel :is(.map-a-close-button,.map-a-adjust-tabs,.map-a-adjust-footer) {
     background:var(--tab-paper);
     color:var(--tab-ink);
   }
-  html.ios-native .map-a-adjust-panel :is(.map-a-adjust-tab,.map-a-control-title,.map-a-control-summary) {
+  html[data-map-ui="a"] .map-a-adjust-panel :is(.map-a-adjust-tab,.map-a-control-title,.map-a-control-summary) {
     color:var(--tab-muted);
   }
-  html.ios-native .map-a-adjust-panel :is(.map-a-choice-list,.map-a-category-group,.map-a-schedule-fields) {
+  html[data-map-ui="a"] .map-a-adjust-panel :is(.map-a-choice-list,.map-a-category-group,.map-a-schedule-fields) {
     background:var(--tab-paper);
   }
-  html.ios-native .map-a-adjust-panel .map-a-quick-filter-list { background:transparent; }
-  html.ios-native .map-a-adjust-panel :is(.map-a-quick-filter-list .map-a-switch-row,.map-a-category-chip,
+  html[data-map-ui="a"] .map-a-adjust-panel .map-a-quick-filter-list { background:transparent; }
+  html[data-map-ui="a"] .map-a-adjust-panel :is(.map-a-quick-filter-list .map-a-switch-row,.map-a-category-chip,
     .map-a-category-group-toggle,.map-a-schedule-field select,.map-a-schedule-field input,.map-a-reset-button) {
     background:#35302d;
     border-color:var(--tab-rule);
     color:var(--tab-ink);
   }
-  html.ios-native .map-a-adjust-panel :is(.map-a-adjust-tab.is-active,.map-a-category-chip.is-active,
+  html[data-map-ui="a"] .map-a-adjust-panel :is(.map-a-adjust-tab.is-active,.map-a-category-chip.is-active,
     .map-a-category-group-toggle.is-active,.map-a-choice-row:has(input:checked),.map-a-switch-row:has(input:checked)) {
     background:#583a30;
     border-color:var(--tab-accent);
     color:var(--tab-ink);
   }
-  html.ios-native .map-a-adjust-panel .map-a-category-chip.is-active {
+  html[data-map-ui="a"] .map-a-adjust-panel .map-a-category-chip.is-active {
     box-shadow:inset 0 0 0 1px var(--tab-accent);
   }
-  html.ios-native .map-a-adjust-panel :is(.map-a-choice-row,.map-a-switch-row):has(input:checked) .map-a-choice-copy strong {
+  html[data-map-ui="a"] .map-a-adjust-panel :is(.map-a-choice-row,.map-a-switch-row):has(input:checked) .map-a-choice-copy strong {
     color:var(--tab-accent);
   }
-  html.ios-native .map-a-adjust-panel .map-a-apply-button:enabled { color:#321b15; }
-  html.ios-native .map-a-adjust-panel .map-a-apply-button:disabled {
+  html[data-map-ui="a"] .map-a-adjust-panel .map-a-apply-button:enabled { color:#321b15; }
+  html[data-map-ui="a"] .map-a-adjust-panel .map-a-apply-button:disabled {
     background:#35302d;
     color:var(--tab-muted);
   }
-  html.ios-native .map-a-layer-panel {
+  html[data-map-ui="a"] .map-a-layer-panel {
     background:var(--tab-paper);
     border-color:var(--tab-rule);
     color:var(--tab-ink);
   }
-  html.ios-native .map-a-layer-panel :is(.map-a-layer-panel-head button,.map-a-layer-segments,.map-a-layer-appearance select) {
+  html[data-map-ui="a"] .map-a-layer-panel :is(.map-a-layer-panel-head button,.map-a-layer-segments,.map-a-layer-appearance select) {
     background:#35302d;
     color:var(--tab-ink);
   }
-  html.ios-native .map-a-layer-panel :is(.map-a-layer-toggle-row small,.map-a-layer-segments button) {
+  html[data-map-ui="a"] .map-a-layer-panel :is(.map-a-layer-toggle-row small,.map-a-layer-segments button) {
     color:var(--tab-muted);
   }
-  html.ios-native .map-a-layer-panel .map-a-layer-toggle-row { border-color:var(--tab-rule); }
-  html.ios-native .map-a-layer-panel .map-a-layer-segments button.is-active {
+  html[data-map-ui="a"] .map-a-layer-panel .map-a-layer-toggle-row { border-color:var(--tab-rule); }
+  html[data-map-ui="a"] .map-a-layer-panel .map-a-layer-segments button.is-active {
     background:#583a30;
     color:var(--tab-ink);
   }
@@ -19907,6 +19953,9 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
 
         // ポップアップ位置調整（表示後に実際のサイズを取得）
         if (popup.classList.contains('visible')) {
+          popup.querySelectorAll('.lineage-group-popup-item').forEach(item => {
+            item.classList.toggle('search-match', item.dataset.shopid === wrapper.dataset.searchShop);
+          });
           refreshLineagePopupStatuses(popup);
           positionLineagePopup(popup, e.clientX, e.clientY);
         }
@@ -20278,26 +20327,15 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
         if (!shop) return;
         
         input.value = shop.name;
+        input.blur();
         sug.style.display = 'none';
-        selectLineageNode(id);
+        const node = selectLineageNode(id, { fromSearch: true });
         
-        // ノードまでスクロール（グループノード対応）
-        let node = document.querySelector(`.lineage-node[data-id="${id}"]`);
-        let isGroupNode = false;
-        if (!node) {
-          const targetShop = shops.find(s => s.id === id);
-          if (targetShop && targetShop.group) {
-            const groupShops = shops.filter(s => s.group === targetShop.group);
-            for (const gs of groupShops) {
-              node = document.querySelector(`.lineage-node-group[data-id="${gs.id}"]`);
-              if (node) { isGroupNode = true; break; }
-            }
-          }
-        }
         if (node) {
           node.scrollIntoView({ behavior: 'smooth', block: 'center', inline: 'center' });
           // 単独店舗・複数店舗とも、スクロール後に店舗ポップアップを開く。
           setTimeout(() => {
+            if (!node.isConnected || node.dataset.searchShop !== id) return;
             const rect = node.getBoundingClientRect();
             const cx = rect.left + rect.width / 2;
             const cy = rect.top + rect.height / 2;
@@ -20313,8 +20351,9 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
       
       if (resetBtn) {
         resetBtn.addEventListener('click', () => {
-          document.querySelectorAll('.lineage-node.selected').forEach(n => {
+          document.querySelectorAll('#lineage-sections .selected').forEach(n => {
             n.classList.remove('selected');
+            delete n.dataset.searchShop;
           });
           if (infoTitle) infoTitle.textContent = '店をタップすると情報が出ます';
           if (infoSub) infoSub.textContent = '検索からもジャンプできます';
@@ -20445,23 +20484,26 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
       }
     }
     
-    function selectLineageNode(shopId) {
+    function selectLineageNode(shopId, { fromSearch = false } = {}) {
       const shop = shops.find(s => s.id === shopId);
       if (!shop) return;
       
-      document.querySelectorAll('.lineage-node.selected').forEach(n => n.classList.remove('selected'));
-      document.querySelectorAll('.lineage-node-group.selected').forEach(n => n.classList.remove('selected'));
-      
-      const node = document.querySelector(`.lineage-node[data-id="${shopId}"]`);
+      let node = document.querySelector(`.lineage-node[data-id="${shopId}"]`);
+      if (!node && shop.group) {
+        const groupShops = shops.filter(candidate => candidate.group === shop.group);
+        for (const candidate of groupShops) {
+          node = document.querySelector(`.lineage-node-group[data-id="${candidate.id}"]`);
+          if (node) break;
+        }
+      }
+      document.querySelectorAll('#lineage-sections .selected').forEach(previous => {
+        if (previous === node) return;
+        previous.classList.remove('selected');
+        delete previous.dataset.searchShop;
+      });
       if (node) {
         node.classList.add('selected');
-      } else if (shop.group) {
-        // グループノードを探してselected
-        const groupShops = shops.filter(s => s.group === shop.group);
-        for (const gs of groupShops) {
-          const gNode = document.querySelector(`.lineage-node-group[data-id="${gs.id}"]`);
-          if (gNode) { gNode.classList.add('selected'); break; }
-        }
+        if (fromSearch) node.dataset.searchShop = shopId;
       }
       
       const openStatus = getShopOpenStatus(shop);
@@ -20497,6 +20539,7 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
         detailBtn.style.display = 'block';
         detailBtn.onclick = () => showShopDetail(shopId);
       }
+      return node;
     }
     
     function publicShopHoursData(shop) {
