@@ -2,6 +2,7 @@
 (() => {
   'use strict';
   const web = window.WEB_MAP_DISCOVERY === true;
+  const desktop = window.WEB_DESKTOP_MAP_DISCOVERY === true;
   if (!window.IOS_UNIFIED_APP && !window.ANDROID_MAP_DISCOVERY && !web) return;
 
   function showModeSwitchGuide(modeButton, searchbar) {
@@ -227,7 +228,7 @@
       const offsets = buttons.map(button => button.getBoundingClientRect().left - start);
       const from = queuedChipOffset ?? lineageRail.scrollLeft;
       const end = lineageRail.scrollWidth - lineageRail.clientWidth;
-      if (web && duoList && (direction > 0 ? end - from <= 1 : from <= 1)) return;
+      if (desktop && duoList && (direction > 0 ? end - from <= 1 : from <= 1)) return;
       if (direction > 0) {
         const nextIndex = offsets.findIndex(offset => offset > from + 1);
         queuedChipOffset = nextIndex < 0 ? end : Math.min(end, offsets[Math.min(nextIndex + 1, offsets.length - 1)]);
@@ -241,7 +242,7 @@
       });
     }
     const nextChips = makeButton('ios-map-chip-next', '右の系統ボタンを表示', '›', () => scrollLineageChips(1));
-    const previousChips = web
+    const previousChips = desktop
       ? makeButton('desktop-map-chip-prev', '左の系統ボタンを表示', '‹', () => scrollLineageChips(-1))
       : null;
     function syncChipOverflow() {
@@ -252,7 +253,7 @@
       const hasMore = lineageRail.clientWidth > 0 && maxOffset - lineageRail.scrollLeft > 1;
       chipStrip.classList.toggle('has-more', hasMore);
       if (previousChips) {
-        const desktopList = web && duoList;
+        const desktopList = desktop && duoList;
         chipStrip.classList.toggle('has-overflow', desktopList && lineageRail.clientWidth > 0 && maxOffset > 1);
         previousChips.setAttribute('aria-disabled', String(lineageRail.scrollLeft <= 1));
         if (desktopList) nextChips.setAttribute('aria-disabled', String(!hasMore));
@@ -892,7 +893,7 @@
       const html = document.documentElement;
       if (window.ANDROID_MAP_DISCOVERY || web) {
         const sideLayout = androidSideQuery.matches;
-        html.classList.toggle('ios-large-map', androidLargeQuery.matches);
+        html.classList.toggle('ios-large-map', androidLargeQuery.matches && (!web || desktop || window.innerHeight >= 540));
         html.classList.toggle('ios-large-map-landscape', sideLayout);
       }
       const largeMap = usesLargeMapLayout();
@@ -900,8 +901,8 @@
       const sideLayout = html.classList.contains('ios-large-map-landscape');
       duoList = largeMap && duoView === 'list' && sideLayout;
       if (window.ANDROID_MAP_DISCOVERY || web) {
-        html.classList.toggle('desktop-map-discovery', web && duoList);
-        html.classList.toggle('ios-map-side-tabs', sideLayout && !(web && duoList));
+        html.classList.toggle('desktop-map-discovery', desktop && duoList);
+        html.classList.toggle('ios-map-side-tabs', sideLayout && !(desktop && duoList));
       }
       if (web) syncChipOverflow();
       wideLayout = !largeMap && !!window.IOS_UNIFIED_APP && wideQuery.matches;
