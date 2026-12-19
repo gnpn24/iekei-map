@@ -16,7 +16,7 @@
   <title>家系ラーメン店の年末年始営業時間｜家系ラーメンmap</title>
 <style>
 body{font-family:-apple-system,"Hiragino Sans",sans-serif;margin:8px 12px;color:#222}h1{font-size:17px;margin:4px 0 2px}
-.wrapbox{position:relative}.wrap{overflow:auto;max-height:80vh;border:1px solid #ddd;-webkit-overflow-scrolling:touch;transform:translateZ(0)}.fadeR{position:absolute;top:0;right:0;bottom:0;width:44px;background:linear-gradient(to right,rgba(255,255,255,0),rgba(255,255,255,.92));pointer-events:none;transition:opacity .2s}.fadeR span{position:absolute;top:50%;right:4px;transform:translateY(-50%);width:26px;height:26px;border-radius:50%;background:#c41e3a;color:#fff;font-size:18px;line-height:26px;text-align:center}table{border-collapse:separate;border-spacing:0;font-size:12px;white-space:nowrap}
+.wrapbox{position:relative}.wrap{overflow:auto;max-height:80vh;border:1px solid #ddd;-webkit-overflow-scrolling:touch;transform:translateZ(0)}.fadeR{position:absolute;top:0;right:0;bottom:0;width:40px;pointer-events:none;transition:opacity .25s}.fadeR span{position:absolute;top:50%;right:5px;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;background:#c41e3a;color:#fff;font-size:19px;line-height:28px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.25)}table{border-collapse:separate;border-spacing:0;font-size:12px;white-space:nowrap}
 th,td{border-right:1px solid #ddd;border-bottom:1px solid #ddd;padding:5px 6px;line-height:1.5;text-align:center;background:#fff;box-sizing:border-box}
 th{background:#f5f0e6;position:sticky;top:0;z-index:3}
 th.c1,td.c1{position:sticky;left:0;z-index:2;width:180px;min-width:180px;max-width:180px;text-align:left;white-space:normal}
@@ -37,7 +37,7 @@ nav.top a{color:#1565c0;text-decoration:none}
 <nav class="top"><a href="/">家系ラーメンmap トップへ戻る</a></nav>
 
 <h1>年末年始 日別営業時間 <span style="font-size:13px;color:#555">2026年12月26日〜2027年1月11日</span></h1>
-<p class="meta">最終更新：2026年12月19日 19:44</p>
+<p class="meta">最終更新：2026年12月19日 19:46</p>
 <p class="notice">告知にない日は通常営業として表示しています。年末年始は告知なく休業・時短になる場合があるため、最新状況は各店のホームページ・SNSでご確認のうえご来店ください。</p>
 <div class="topline"><span class="legend"><span style="background:#f3d9d9">休業・定休日</span><span style="background:#fff3cd">特別営業</span><span style="background:#e3e8f5">未告知</span><span>通常営業</span></span></div>
 <div class="searchbar"><input id="q" type="search" placeholder="店名・よみ・駅名・系統で検索（例：むさしや、横浜、直系）" aria-label="店名検索"><button id="qclear" type="button">クリア</button><span id="hitcount"></span></div>
@@ -59,7 +59,7 @@ function run(){
 q.addEventListener('input',run);
 document.getElementById('qclear').addEventListener('click',function(){q.value='';run();q.focus()});
 var tw=document.getElementById('twrap'),fr=document.getElementById('fadeR');
-function fade(){fr.style.opacity=(tw.scrollLeft+tw.clientWidth>=tw.scrollWidth-4)?'0':'1'}
+function fade(){fr.style.opacity=(tw.scrollLeft>24)?'0':'1'}
 tw.addEventListener('scroll',fade,{passive:true});window.addEventListener('resize',fade);fade();
 })();
 </script>
