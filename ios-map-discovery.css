@@ -1475,3 +1475,21 @@ html.ios-map-discovery .ios-map-store-prompt {
 .ios-map-store-prompt .play-store-prompt-close { width:44px; height:44px; }
 .ios-map-store-prompt.is-app-store .play-store-prompt-badge { width:auto; height:40px; }
 html.ios-map-discovery.ios-map-interacting .ios-map-store-prompt { visibility:hidden; pointer-events:none; }
+
+/* Keep the small-screen map rail beside the notice, under the full-width store card. */
+@media (orientation:portrait) {
+  html.ios-map-discovery:not(.ios-large-map) .ios-map-top-controls {
+    display:grid;
+    grid-template-columns:minmax(0, 1fr) 44px;
+    grid-template-areas:"search search" "filters filters" "store store" "notice tools";
+    column-gap:8px;
+  }
+  html.ios-map-discovery:not(.ios-large-map) .ios-map-searchbar { grid-area:search; }
+  html.ios-map-discovery:not(.ios-large-map) .ios-map-chips { grid-area:filters; }
+  html.ios-map-discovery:not(.ios-large-map) .ios-map-store-prompt { grid-area:store; }
+  html.ios-map-discovery:not(.ios-large-map) #map-announcement-banner { grid-area:notice; }
+  html.ios-map-discovery:not(.ios-large-map) .ios-map-tools { grid-area:tools; align-self:start; }
+  html.ios-map-discovery:not(.ios-large-map) .map-a-layer-control {
+    top:calc(var(--ios-map-controls-top-inset) + 166px + var(--ios-map-store-prompt-height, 0px));
+  }
+}

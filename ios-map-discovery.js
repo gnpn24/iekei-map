@@ -306,10 +306,11 @@
     const banners = [storePrompt, announcement].filter(Boolean);
     if (banners.length) {
       const bannerObserver = new ResizeObserver(() => {
-        const height = banners.reduce((total, banner) => {
-          return total + (banner.hidden ? 0 : banner.getBoundingClientRect().height + 8);
-        }, 0);
-        document.documentElement.style.setProperty('--ios-map-announcement-height', height + 'px');
+        const bannerHeight = banner => banner && !banner.hidden ? banner.getBoundingClientRect().height + 8 : 0;
+        const storeHeight = bannerHeight(storePrompt);
+        const htmlStyle = document.documentElement.style;
+        htmlStyle.setProperty('--ios-map-store-prompt-height', storeHeight + 'px');
+        htmlStyle.setProperty('--ios-map-announcement-height', (storeHeight + bannerHeight(announcement)) + 'px');
       });
       banners.forEach(banner => bannerObserver.observe(banner));
     }

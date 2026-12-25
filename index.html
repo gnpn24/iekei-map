@@ -317,9 +317,10 @@
     }
     .map-announcement-banner[hidden] { display:none; }
     .map-announcement-copy { min-width:0; flex:1; }
+    .announcement-link { color:var(--ui-blue-ink,#1d4ed8); text-decoration:underline; overflow-wrap:anywhere; }
     .map-announcement-title { display:block; font-size:13px; font-weight:800; line-height:1.35; }
     .map-announcement-body { display:-webkit-box; margin-top:2px; overflow:hidden; font-size:12px; line-height:1.45; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
-    .map-announcement-banner.is-expanded .map-announcement-body { display:block; }
+    .map-announcement-banner.is-expanded .map-announcement-body { display:block; white-space:pre-wrap; }
     .map-announcement-open,.map-announcement-close { flex:0 0 auto; border:0; background:transparent; cursor:pointer; }
     .map-announcement-open { padding:5px 2px; color:var(--ui-amber-ink,#9a3412); font-size:12px; font-weight:800; }
     .map-announcement-close { width:28px; height:28px; padding:0; color:var(--ui-amber-ink,#92400e); font-size:21px; line-height:1; }
@@ -13107,6 +13108,32 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
       bell.setAttribute('aria-label', hasUnread ? '未読のお知らせがあります' : 'お知らせ');
     }
 
+    function renderAnnouncementBody(body) {
+      const text = String(body ?? '');
+      const urls = /https?:\/\/[^\s<>"'。、，！？「」『』【】（）]+/giu;
+      let html = '';
+      let offset = 0;
+      for (const match of text.matchAll(urls)) {
+        let label = match[0].replace(/[.,!?;:]+$/u, '');
+        while (label.endsWith(')') && label.split(')').length > label.split('(').length) {
+          label = label.slice(0, -1);
+        }
+        const href = safeExternalUrl(label);
+        if (!href) continue;
+        html += escapeHtml(text.slice(offset, match.index));
+        html += `<a class="announcement-link" href="${escapeHtml(href)}" onclick="openAnnouncementLink(event, this)">${escapeHtml(label)}</a>`;
+        offset = match.index + label.length;
+      }
+      return html + escapeHtml(text.slice(offset));
+    }
+
+    function openAnnouncementLink(event, link) {
+      const handler = window.webkit?.messageHandlers?.openURL;
+      if (!isNativeApp || !handler) return;
+      event.preventDefault();
+      handler.postMessage(link.href);
+    }
+
     function renderMapAnnouncement() {
       const banner = document.getElementById('map-announcement-banner');
       if (!banner) return;
@@ -13121,7 +13148,7 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
       banner.hidden = !mapAnnouncement;
       if (!mapAnnouncement) return;
       document.getElementById('map-announcement-title').textContent = mapAnnouncement.title;
-      document.getElementById('map-announcement-body').textContent = mapAnnouncement.body;
+      document.getElementById('map-announcement-body').innerHTML = renderAnnouncementBody(mapAnnouncement.body);
       banner.classList.remove('is-expanded');
       banner.querySelector('.map-announcement-open').textContent = '見る';
     }
@@ -13142,7 +13169,7 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
       banner.hidden = !detailAnnouncement;
       if (!detailAnnouncement) return;
       document.getElementById('detail-announcement-title').textContent = detailAnnouncement.title;
-      document.getElementById('detail-announcement-body').textContent = detailAnnouncement.body;
+      document.getElementById('detail-announcement-body').innerHTML = renderAnnouncementBody(detailAnnouncement.body);
       banner.classList.remove('is-expanded');
       banner.querySelector('.map-announcement-open').textContent = '見る';
     }
@@ -13285,7 +13312,25 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
       const items = appAnnouncements.filter(item => isAnnouncementActive(item));
       const hasUnread = items.some(item => isAnnouncementUnread(item));
       sheet.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:8px;padding-bottom:10px;border-bottom:1px solid #fecdd3;"><strong style="display:block;font-size:18px;color:var(--ui-red-ink,#881337);">お知らせ</strong><div style="display:flex;gap:6px;align-items:center;">${hasUnread ? '<button type="button" onclick="markAllAppAnnouncementsRead()" style="border:0;background:var(--ui-paper,#fff);color:var(--ui-red-ink,#be123c);border-radius:999px;padding:7px 9px;font-size:11px;font-weight:800;cursor:pointer;">すべて既読</button>' : ''}${isAppAdmin() ? '<button type="button" onclick="openAnnouncementAdmin()" style="border:0;border-radius:999px;background:#1f2937;color:#fff;padding:7px 10px;font-size:11px;font-weight:800;cursor:pointer;">管理</button>' : ''}<button type="button" onclick="closeAppAnnouncements()" aria-label="閉じる" style="border:0;background:var(--ui-paper,#fff);color:var(--ui-red-ink,#9f1239);border-radius:50%;width:30px;height:30px;padding:0;font-size:19px;line-height:1;cursor:pointer;">×</button></div></div>`
-        + (items.length ? items.map(item => { const expanded = expandedAnnouncementId === item.id; return `<article style="margin-top:9px;padding:12px;border:1px solid ${isAnnouncementUnread(item) ? 'rgba(225,29,72,.22)' : '#e8edf3'};border-radius:13px;background:${isAnnouncementUnread(item) ? 'linear-gradient(135deg,#fff8fa,#fff)' : '#fff'};"><button type="button" onclick="toggleAppAnnouncement('${jsStr(item.id)}')" style="display:block;width:100%;border:0;background:transparent;padding:0;text-align:left;cursor:pointer;"><div style="display:flex;align-items:center;gap:7px;"><strong style="font-size:14px;line-height:1.45;color:var(--ui-ink,#1e293b);">${escapeHtml(item.title)}</strong>${isAnnouncementUnread(item) ? '<span style="width:7px;height:7px;border-radius:50%;background:#e11d48;flex:0 0 auto;" aria-label="未読"></span>' : ''}</div><p style="margin:6px 0 0;color:var(--ui-muted,#64748b);font-size:13px;line-height:1.65;white-space:pre-wrap;${expanded ? '' : 'display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;'}">${escapeHtml(item.body)}</p><div style="margin-top:7px;color:var(--ui-muted,#94a3b8);font-size:11px;">${formatAnnouncementDate(item.starts_at)}${expanded ? '　閉じる' : ''}</div></button></article>`; }).join('') : '<div style="padding:34px 0 26px;text-align:center;color:var(--ui-muted,#94a3b8);font-size:14px;">現在、お知らせはありません</div>');
+        + (items.length ? items.map(renderAnnouncementCard).join('') : '<div style="padding:34px 0 26px;text-align:center;color:var(--ui-muted,#94a3b8);font-size:14px;">現在、お知らせはありません</div>');
+    }
+
+    function renderAnnouncementCard(item) {
+      const expanded = expandedAnnouncementId === item.id;
+      const unread = isAnnouncementUnread(item);
+      const bodyStyle = 'margin:6px 0 0;color:var(--ui-muted,#64748b);font-size:13px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;';
+      const previewStyle = 'display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical;-webkit-line-clamp:2;';
+      return `<article style="margin-top:9px;padding:12px;border:1px solid ${unread ? 'rgba(225,29,72,.22)' : '#e8edf3'};border-radius:13px;background:${unread ? 'linear-gradient(135deg,#fff8fa,#fff)' : '#fff'};">
+        <button type="button" aria-expanded="${expanded}" onclick="toggleAppAnnouncement('${jsStr(item.id)}')" style="display:block;width:100%;border:0;background:transparent;padding:0;text-align:left;cursor:pointer;">
+          <span style="display:flex;align-items:center;gap:7px;">
+            <strong style="font-size:14px;line-height:1.45;color:var(--ui-ink,#1e293b);">${escapeHtml(item.title)}</strong>
+            ${unread ? '<span style="width:7px;height:7px;border-radius:50%;background:#e11d48;flex:0 0 auto;" aria-label="未読"></span>' : ''}
+          </span>
+          ${expanded ? '' : `<span style="${bodyStyle}${previewStyle}">${escapeHtml(item.body)}</span>`}
+          <span style="display:block;margin-top:7px;color:var(--ui-muted,#94a3b8);font-size:11px;">${formatAnnouncementDate(item.starts_at)}${expanded ? '　閉じる' : ''}</span>
+        </button>
+        ${expanded ? `<p style="${bodyStyle}">${renderAnnouncementBody(item.body)}</p>` : ''}
+      </article>`;
     }
 
     function toggleAppAnnouncement(id) {
@@ -25976,7 +26021,7 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
       document.documentElement.classList.toggle('mobile-web-map', tabletOrPhone);
       const style = document.createElement('link');
       style.rel = 'stylesheet';
-      style.href = 'ios-map-discovery.css?v=20261226-store-badge-card';
+      style.href = 'ios-map-discovery.css?v=20261226-announcement-layout';
       document.head.append(style);
     }
   </script>
@@ -26025,7 +26070,7 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
 <script>
   if (window.WEB_MAP_DISCOVERY) {
     const layout = document.createElement('script');
-    layout.src = 'ios-map-discovery.js?v=20261226-store-badge-card';
+    layout.src = 'ios-map-discovery.js?v=20261226-announcement-layout';
     document.body.append(layout);
   }
 </script>
