@@ -7917,8 +7917,14 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
         if (!force && (mapSearchOpen || isTextInputFocused())) return;
 
         const visibleHeight = window.visualViewport?.height;
-        const measuredHeight = isAndroidWeb && visibleHeight > 0
-          ? Math.floor(Math.min(window.innerHeight, visibleHeight)) : window.innerHeight;
+        const layoutHeight = document.documentElement.clientHeight;
+        const measuredHeight = isAndroidWeb
+          ? Math.floor(Math.min(
+              window.innerHeight,
+              visibleHeight > 0 ? visibleHeight : Infinity,
+              layoutHeight > 0 ? layoutHeight : Infinity
+            ))
+          : window.innerHeight;
         if (!Number.isFinite(measuredHeight) || measuredHeight <= 0) return;
         const heightChanged = measuredHeight !== stableAppHeight;
         stableAppHeight = measuredHeight;
@@ -25970,7 +25976,7 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
       document.documentElement.classList.toggle('mobile-web-map', tabletOrPhone);
       const style = document.createElement('link');
       style.rel = 'stylesheet';
-      style.href = 'ios-map-discovery.css?v=20261225-android-web-viewport';
+      style.href = 'ios-map-discovery.css?v=20261226-android-card-clearance';
       document.head.append(style);
     }
   </script>
@@ -26019,7 +26025,7 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
 <script>
   if (window.WEB_MAP_DISCOVERY) {
     const layout = document.createElement('script');
-    layout.src = 'ios-map-discovery.js?v=20261225-android-web-viewport';
+    layout.src = 'ios-map-discovery.js?v=20261226-android-card-clearance';
     document.body.append(layout);
   }
 </script>

@@ -171,11 +171,12 @@ html.ios-native #map .leaflet-control-attribution { display:none; }
 
 html.mobile-web-map.ios-map-discovery.ios-map-active:not(.ios-large-map) {
   --mobile-web-tab-bottom: var(--ios-map-nav-bottom, max(12px, env(safe-area-inset-bottom, 0px)));
-  --ios-map-bottom-clearance: calc(64px + var(--mobile-web-tab-bottom) + 4px);
+  --mobile-web-nav-reserve: max(calc(64px + var(--mobile-web-tab-bottom)), var(--mobile-web-measured-nav-reserve, 0px));
+  --ios-map-bottom-clearance: calc(var(--mobile-web-nav-reserve) + 4px);
 }
 html.mobile-web-map.ios-map-discovery.ios-map-active:not(.ios-large-map) #map-a-root:has(.map-a-card-region:is([data-ios-snap="card"], [data-ios-snap="peek"])) {
   /* The card rail already reserves 12px below its cards. */
-  --ios-map-bottom-clearance: calc(64px + var(--mobile-web-tab-bottom) - 3px);
+  --ios-map-bottom-clearance: calc(var(--mobile-web-nav-reserve) - 3px);
 }
 html.mobile-web-map.ios-map-discovery.ios-map-active:not(.ios-large-map) #map .leaflet-bottom.leaflet-right {
   left: max(12px, env(safe-area-inset-left, 0px));
