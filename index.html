@@ -161,7 +161,7 @@
   </script>
   
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous" referrerpolicy="no-referrer" />
-  <link rel="stylesheet" href="map-discovery-v2.css?v=20261206-shared-map" />
+  <link rel="stylesheet" href="map-discovery-v2.css?v=20261225-web-light" />
   <script src="https://unpkg.com/vis-network@10.1.2/standalone/umd/vis-network.min.js" integrity="sha384-RDdG1CLOxjNlTHh4JYx/rnAueaMHbkBHmeHwrEyljMQw3LF0it4SkuNotIY/FPxD" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
   <style>
     * {
@@ -170,6 +170,8 @@
       box-sizing: border-box;
     }
     
+    :root:not(:where(.ios-native, .android-native)) { color-scheme: only light; }
+
     html {
       height: 100vh;
       height: 100dvh;
@@ -6490,7 +6492,7 @@
 /* Fixed light values remain as fallbacks at each use site. Dynamic template
    content uses these same roles, so opening a nested sheet needs no JS repaint. */
 @media (prefers-color-scheme:dark) {
-  :root {
+  :root:where(.ios-native, .android-native) {
     --ui-ink:#f4eee8; --ui-muted:#c4bbb4;
     --ui-paper:#2b2826; --ui-surface:#35302d; --ui-control:#403a36;
     --ui-rule:#625850;
@@ -6501,59 +6503,59 @@
     --map-a-paper:#2b2826; --map-a-ink:#f4eee8; --map-a-muted:#c4bbb4;
     --map-a-line:#625850;
   }
-  :is(input,textarea,select) { color-scheme:dark; }
-  :is(input,textarea)::placeholder { color:var(--ui-muted); opacity:1; }
-  :is(input[type="checkbox"],input[type="radio"]) { accent-color:#ffab97; }
-  :is(button,a,input,textarea,select):focus-visible { outline:2px solid #ffab97; outline-offset:3px; }
-  .stat-box.blue { background:var(--ui-blue-surface); }
-  .stat-box.green { background:var(--ui-green-surface); }
-  .stat-box.yellow { background:var(--ui-amber-surface); }
-  :is(.psp-photo-placeholder,.mypage-local-storage-note,.record-form-actions-note) { color:var(--ui-muted) !important; }
-  :is(.version-number,#settings-modal [style*="color: #C41E3A"],#settings-modal [style*="color:#C41E3A"],.mypage-account-card button) { color:#ffab97 !important; }
-  html.ios-map-discovery #map-a-open-toggle:not(.is-active) #map-a-open-label { color:var(--ui-ink); }
-  html.ios-map-discovery #map-a-open-toggle.is-active #map-a-open-label { color:#fff; }
-  :is(.btn-primary,#save-visit-btn,#shop-request-submit,#photo-modal-detail-btn) { background:#a8ccff !important; color:#182b43 !important; }
-  #bulk-photo-menu-modal button { color:var(--ui-ink) !important; }
-  #bulk-photo-menu-modal button { background:var(--ui-surface) !important; }
-  #advanced-filter-modal button[onclick="applyAdvancedFilter()"] { background:#a8ccff !important; color:#182b43 !important; }
-  :is(.lineage-visit-mode,.lineage-donut-card,.feed-chip,.feed-ranking-detail-header,.mypage-empty,.mypage-empty-secondary) {
+  html:where(.ios-native, .android-native) :is(input,textarea,select) { color-scheme:dark; }
+  html:where(.ios-native, .android-native) :is(input,textarea)::placeholder { color:var(--ui-muted); opacity:1; }
+  html:where(.ios-native, .android-native) :is(input[type="checkbox"],input[type="radio"]) { accent-color:#ffab97; }
+  html:where(.ios-native, .android-native) :is(button,a,input,textarea,select):focus-visible { outline:2px solid #ffab97; outline-offset:3px; }
+  html:where(.ios-native, .android-native) .stat-box.blue { background:var(--ui-blue-surface); }
+  html:where(.ios-native, .android-native) .stat-box.green { background:var(--ui-green-surface); }
+  html:where(.ios-native, .android-native) .stat-box.yellow { background:var(--ui-amber-surface); }
+  html:where(.ios-native, .android-native) :is(.psp-photo-placeholder,.mypage-local-storage-note,.record-form-actions-note) { color:var(--ui-muted) !important; }
+  html:where(.ios-native, .android-native) :is(.version-number,#settings-modal [style*="color: #C41E3A"],#settings-modal [style*="color:#C41E3A"],.mypage-account-card button) { color:#ffab97 !important; }
+  html:where(.ios-native, .android-native).ios-map-discovery #map-a-open-toggle:not(.is-active) #map-a-open-label { color:var(--ui-ink); }
+  html:where(.ios-native, .android-native).ios-map-discovery #map-a-open-toggle.is-active #map-a-open-label { color:#fff; }
+  html:where(.ios-native, .android-native) :is(.btn-primary,#save-visit-btn,#shop-request-submit,#photo-modal-detail-btn) { background:#a8ccff !important; color:#182b43 !important; }
+  html:where(.ios-native, .android-native) #bulk-photo-menu-modal button { color:var(--ui-ink) !important; }
+  html:where(.ios-native, .android-native) #bulk-photo-menu-modal button { background:var(--ui-surface) !important; }
+  html:where(.ios-native, .android-native) #advanced-filter-modal button[onclick="applyAdvancedFilter()"] { background:#a8ccff !important; color:#182b43 !important; }
+  html:where(.ios-native, .android-native) :is(.lineage-visit-mode,.lineage-donut-card,.feed-chip,.feed-ranking-detail-header,.mypage-empty,.mypage-empty-secondary) {
     background:var(--ui-paper); border-color:var(--ui-rule);
   }
-  html.ios-map-discovery :is(.map-a-search-empty-prompt,.map-a-search-lineage-group,.map-a-search-lineage-footer) { background:var(--ui-paper);border-color:var(--ui-rule); }
-  .map-shop-label { background:#2b2826 !important; }
-  :is(.detail-photo-sync-status,.detail-photo-sync-status button,.map-a-photo-lookup-error) { color:var(--ui-amber-ink); }
-  html .public-profile-ramen-switch { background:var(--ui-surface); }
-  html .public-profile-ramen-switch button { color:var(--ui-muted); }
-  html .public-profile-ramen-switch button.active { background:var(--ui-paper);color:var(--ui-ink); }
-  html .public-profile-ramen-switch button[data-profile-ramen="iekei"].active { color:var(--ui-red-ink); }
-  html .public-profile-ramen-switch button[data-profile-ramen="jiro"].active { color:var(--ui-amber-ink); }
-  html .jiro-profile-analysis-summary { background:var(--ui-amber-surface);color:var(--ui-amber-ink);border-color:var(--ui-rule); }
-  html :is(.jiro-profile-category,.jiro-profile-ranking-row) { background:var(--ui-paper);color:var(--ui-ink);border-color:var(--ui-rule); }
-  html .jiro-profile-category strong { color:var(--ui-ink); }
-  html .jiro-profile-ranking-row span:first-child { background:var(--ui-surface); }
-  html .jiro-profile-ranking-row em { color:var(--ui-muted); }
-  html.ios-map-discovery .map-a-search-input:focus-visible { outline:none; }
-  html.ios-map-discovery .map-a-search-field-wrap:focus-within { border-color:#ffab97; }
-  html.ios-map-discovery :is(.map-a-search-submit,.map-a-photo-lookup-button) { background:#ffab97;color:#321b15; }
-  html .jiro-lineage-view { background:var(--ui-paper); }
-  html :is(.jiro-lineage-heading h2,.jiro-lineage-card,.jiro-lineage-unlinked summary,.jiro-feed-heading,.jiro-feed-author strong,.jiro-feed-shop,.jiro-feed-body) { color:var(--ui-ink); }
-  html :is(.jiro-lineage-heading p,.jiro-lineage-empty,.jiro-lineage-toggle button,.jiro-feed-author span,.jiro-feed-heading small) { color:var(--ui-muted); }
-  html :is(.jiro-lineage-card,.jiro-lineage-unlinked,.jiro-feed-card) { background:var(--ui-paper);border-color:var(--ui-rule); }
-  html :is(.jiro-lineage-summary,.jiro-lineage-category,.jiro-feed-empty,.jiro-feed-rating) { background:var(--ui-amber-surface);color:var(--ui-amber-ink); }
-  html :is(.jiro-feed-call,.jiro-feed-actions [data-saved="1"],.jiro-lineage-toggle button.active) { color:var(--ui-amber-ink); }
-  html :is(.jiro-lineage-card:active,.jiro-feed-author:active) { background:var(--ui-surface); }
-  html .jiro-lineage-closed { color:var(--ui-red-ink); }
-  #bulk-photo-menu-detach { color:var(--ui-amber-ink) !important; }
-  .lineage-breakdown-tabs { background:var(--ui-surface); }
-  .lineage-breakdown-tab { color:var(--ui-muted); }
-  .lineage-breakdown-tab[aria-selected="true"] { background:#583a30; color:var(--ui-ink); box-shadow:inset 0 0 0 1px #ffab97; }
-  html[data-map-ui="a"] .map-a-chip.is-status.is-closed { background:#565e68; color:#fff; }
-  html[data-map-ui="a"] .map-a-chip.is-origin {
+  html:where(.ios-native, .android-native).ios-map-discovery :is(.map-a-search-empty-prompt,.map-a-search-lineage-group,.map-a-search-lineage-footer) { background:var(--ui-paper);border-color:var(--ui-rule); }
+  html:where(.ios-native, .android-native) .map-shop-label { background:#2b2826 !important; }
+  html:where(.ios-native, .android-native) :is(.detail-photo-sync-status,.detail-photo-sync-status button,.map-a-photo-lookup-error) { color:var(--ui-amber-ink); }
+  html:where(.ios-native, .android-native) .public-profile-ramen-switch { background:var(--ui-surface); }
+  html:where(.ios-native, .android-native) .public-profile-ramen-switch button { color:var(--ui-muted); }
+  html:where(.ios-native, .android-native) .public-profile-ramen-switch button.active { background:var(--ui-paper);color:var(--ui-ink); }
+  html:where(.ios-native, .android-native) .public-profile-ramen-switch button[data-profile-ramen="iekei"].active { color:var(--ui-red-ink); }
+  html:where(.ios-native, .android-native) .public-profile-ramen-switch button[data-profile-ramen="jiro"].active { color:var(--ui-amber-ink); }
+  html:where(.ios-native, .android-native) .jiro-profile-analysis-summary { background:var(--ui-amber-surface);color:var(--ui-amber-ink);border-color:var(--ui-rule); }
+  html:where(.ios-native, .android-native) :is(.jiro-profile-category,.jiro-profile-ranking-row) { background:var(--ui-paper);color:var(--ui-ink);border-color:var(--ui-rule); }
+  html:where(.ios-native, .android-native) .jiro-profile-category strong { color:var(--ui-ink); }
+  html:where(.ios-native, .android-native) .jiro-profile-ranking-row span:first-child { background:var(--ui-surface); }
+  html:where(.ios-native, .android-native) .jiro-profile-ranking-row em { color:var(--ui-muted); }
+  html:where(.ios-native, .android-native).ios-map-discovery .map-a-search-input:focus-visible { outline:none; }
+  html:where(.ios-native, .android-native).ios-map-discovery .map-a-search-field-wrap:focus-within { border-color:#ffab97; }
+  html:where(.ios-native, .android-native).ios-map-discovery :is(.map-a-search-submit,.map-a-photo-lookup-button) { background:#ffab97;color:#321b15; }
+  html:where(.ios-native, .android-native) .jiro-lineage-view { background:var(--ui-paper); }
+  html:where(.ios-native, .android-native) :is(.jiro-lineage-heading h2,.jiro-lineage-card,.jiro-lineage-unlinked summary,.jiro-feed-heading,.jiro-feed-author strong,.jiro-feed-shop,.jiro-feed-body) { color:var(--ui-ink); }
+  html:where(.ios-native, .android-native) :is(.jiro-lineage-heading p,.jiro-lineage-empty,.jiro-lineage-toggle button,.jiro-feed-author span,.jiro-feed-heading small) { color:var(--ui-muted); }
+  html:where(.ios-native, .android-native) :is(.jiro-lineage-card,.jiro-lineage-unlinked,.jiro-feed-card) { background:var(--ui-paper);border-color:var(--ui-rule); }
+  html:where(.ios-native, .android-native) :is(.jiro-lineage-summary,.jiro-lineage-category,.jiro-feed-empty,.jiro-feed-rating) { background:var(--ui-amber-surface);color:var(--ui-amber-ink); }
+  html:where(.ios-native, .android-native) :is(.jiro-feed-call,.jiro-feed-actions [data-saved="1"],.jiro-lineage-toggle button.active) { color:var(--ui-amber-ink); }
+  html:where(.ios-native, .android-native) :is(.jiro-lineage-card:active,.jiro-feed-author:active) { background:var(--ui-surface); }
+  html:where(.ios-native, .android-native) .jiro-lineage-closed { color:var(--ui-red-ink); }
+  html:where(.ios-native, .android-native) #bulk-photo-menu-detach { color:var(--ui-amber-ink) !important; }
+  html:where(.ios-native, .android-native) .lineage-breakdown-tabs { background:var(--ui-surface); }
+  html:where(.ios-native, .android-native) .lineage-breakdown-tab { color:var(--ui-muted); }
+  html:where(.ios-native, .android-native) .lineage-breakdown-tab[aria-selected="true"] { background:#583a30; color:var(--ui-ink); box-shadow:inset 0 0 0 1px #ffab97; }
+  html:where(.ios-native, .android-native)[data-map-ui="a"] .map-a-chip.is-status.is-closed { background:#565e68; color:#fff; }
+  html:where(.ios-native, .android-native)[data-map-ui="a"] .map-a-chip.is-origin {
     background:#35302d;
     border-color:var(--tab-rule);
     color:var(--tab-ink);
   }
-  html[data-map-ui="a"] .map-a-card-action.is-detail {
+  html:where(.ios-native, .android-native)[data-map-ui="a"] .map-a-card-action.is-detail {
     background:#dda08e;
     border-color:transparent;
     color:#321b15;
@@ -6561,72 +6563,72 @@
 }
 </style>
 <style id="warm-dark-theme">@media (prefers-color-scheme:dark) {
-  :root { color-scheme:dark; --tab-canvas:#1e1c1b; --tab-paper:#2b2826; --tab-ink:#f4eee8; --tab-muted:#beb3aa; --tab-rule:#514841; --tab-accent:#ffab97; }
-  body,.app-container,.content { background:var(--tab-canvas); color:var(--tab-ink); }
-  .header.tab-chrome { color:var(--tab-ink) !important; }
-  #tab-feed .feed-toolbar,
-  .mypage-account-card,.profile-first-shop,.public-profile-metrics,.mypage-empty-state,
-  .public-profile-page-heading,.public-profile-identity,
-  .psp-header,.psp-shell,.modal-content,.modal-header,.modal-body,
-  .community-modal-content,.community-modal-header,.community-modal-body {
+  :root:where(.ios-native, .android-native) { color-scheme:dark; --tab-canvas:#1e1c1b; --tab-paper:#2b2826; --tab-ink:#f4eee8; --tab-muted:#beb3aa; --tab-rule:#514841; --tab-accent:#ffab97; }
+  html:where(.ios-native, .android-native) body,html:where(.ios-native, .android-native) .app-container,html:where(.ios-native, .android-native) .content { background:var(--tab-canvas); color:var(--tab-ink); }
+  html:where(.ios-native, .android-native) .header.tab-chrome { color:var(--tab-ink) !important; }
+  html:where(.ios-native, .android-native) #tab-feed .feed-toolbar,
+  html:where(.ios-native, .android-native) .mypage-account-card,html:where(.ios-native, .android-native) .profile-first-shop,html:where(.ios-native, .android-native) .public-profile-metrics,html:where(.ios-native, .android-native) .mypage-empty-state,
+  html:where(.ios-native, .android-native) .public-profile-page-heading,html:where(.ios-native, .android-native) .public-profile-identity,
+  html:where(.ios-native, .android-native) .psp-header,html:where(.ios-native, .android-native) .psp-shell,html:where(.ios-native, .android-native) .modal-content,html:where(.ios-native, .android-native) .modal-header,html:where(.ios-native, .android-native) .modal-body,
+  html:where(.ios-native, .android-native) .community-modal-content,html:where(.ios-native, .android-native) .community-modal-header,html:where(.ios-native, .android-native) .community-modal-body {
     background:var(--tab-paper) !important; color:var(--tab-ink) !important; border-color:var(--tab-rule) !important;
   }
-  #tab-mypage .profile-view-tabs { background:#3b3531; }
-  #tab-mypage .profile-view-tab[aria-selected="true"] { background:#51443d; color:var(--tab-ink); }
-  #tab-mypage :is(h1,h2,h3,strong,#mypage-profile-name),
-  #tab-feed :is(h1,h2,h3,.feed-post-shop,.feed-post-user-name),
-  #tab-lineage :is(h1,h2,h3,.lineage-section-title),
-  .psp-shell :is(h1,h2,h3),.modal-content :is(h1,h2,h3) { color:var(--tab-ink); }
-  #tab-mypage :is(.mypage-section-sub,.public-profile-kicker,#mypage-profile-bio,.public-profile-metric span),
-  #tab-feed :is(.feed-post-meta,.feed-post-area) { color:var(--tab-muted) !important; }
-  #tab-mypage .public-profile-metric { background:transparent; color:var(--tab-ink); border-color:var(--tab-rule); }
-  #tab-mypage .public-profile-main-action { background:var(--tab-accent); color:#321b15; }
-  #tab-mypage .public-profile-share-action,
-  #tab-feed :is(.feed-toolbar-button,.feed-sort-select),
-  #tab-lineage .lineage-chip { background:var(--tab-paper) !important; color:var(--tab-ink) !important; border-color:var(--tab-rule) !important; }
-  #tab-lineage #lineage-sections { color:var(--tab-ink); }
-  #tab-lineage .lineage-section-box { background:var(--tab-paper); }
-  #tab-lineage .lineage-section-box svg line,
-  #tab-lineage .lineage-section-box svg path { stroke:#b7aaa0; }
-  html.ios-map-discovery .ios-map-searchbar,
-  html.ios-map-discovery .ios-map-chips button,
-  html.ios-map-discovery .map-a-layer-trigger,
-  html.ios-map-discovery .ios-map-tools #map-a-adjust-trigger,
-  html.ios-map-discovery #map-a-location-trigger:not(.is-active) {
+  html:where(.ios-native, .android-native) #tab-mypage .profile-view-tabs { background:#3b3531; }
+  html:where(.ios-native, .android-native) #tab-mypage .profile-view-tab[aria-selected="true"] { background:#51443d; color:var(--tab-ink); }
+  html:where(.ios-native, .android-native) #tab-mypage :is(h1,h2,h3,strong,#mypage-profile-name),
+  html:where(.ios-native, .android-native) #tab-feed :is(h1,h2,h3,.feed-post-shop,.feed-post-user-name),
+  html:where(.ios-native, .android-native) #tab-lineage :is(h1,h2,h3,.lineage-section-title),
+  html:where(.ios-native, .android-native) .psp-shell :is(h1,h2,h3),html:where(.ios-native, .android-native) .modal-content :is(h1,h2,h3) { color:var(--tab-ink); }
+  html:where(.ios-native, .android-native) #tab-mypage :is(.mypage-section-sub,.public-profile-kicker,#mypage-profile-bio,.public-profile-metric span),
+  html:where(.ios-native, .android-native) #tab-feed :is(.feed-post-meta,.feed-post-area) { color:var(--tab-muted) !important; }
+  html:where(.ios-native, .android-native) #tab-mypage .public-profile-metric { background:transparent; color:var(--tab-ink); border-color:var(--tab-rule); }
+  html:where(.ios-native, .android-native) #tab-mypage .public-profile-main-action { background:var(--tab-accent); color:#321b15; }
+  html:where(.ios-native, .android-native) #tab-mypage .public-profile-share-action,
+  html:where(.ios-native, .android-native) #tab-feed :is(.feed-toolbar-button,.feed-sort-select),
+  html:where(.ios-native, .android-native) #tab-lineage .lineage-chip { background:var(--tab-paper) !important; color:var(--tab-ink) !important; border-color:var(--tab-rule) !important; }
+  html:where(.ios-native, .android-native) #tab-lineage #lineage-sections { color:var(--tab-ink); }
+  html:where(.ios-native, .android-native) #tab-lineage .lineage-section-box { background:var(--tab-paper); }
+  html:where(.ios-native, .android-native) #tab-lineage .lineage-section-box svg line,
+  html:where(.ios-native, .android-native) #tab-lineage .lineage-section-box svg path { stroke:#b7aaa0; }
+  html:where(.ios-native, .android-native).ios-map-discovery .ios-map-searchbar,
+  html:where(.ios-native, .android-native).ios-map-discovery .ios-map-chips button,
+  html:where(.ios-native, .android-native).ios-map-discovery .map-a-layer-trigger,
+  html:where(.ios-native, .android-native).ios-map-discovery .ios-map-tools #map-a-adjust-trigger,
+  html:where(.ios-native, .android-native).ios-map-discovery #map-a-location-trigger:not(.is-active) {
     background:var(--tab-paper) !important; color:var(--tab-ink); border-color:var(--tab-rule);
   }
-  html.ios-map-discovery .ios-map-search-actions button { color:var(--tab-accent); }
-  html.ios-map-discovery .ios-map-search-actions svg { stroke:var(--tab-accent); }
-  html.ios-map-discovery .ios-map-chips button.is-active { background:#583a30 !important; color:#ffbba9 !important; }
-  html.ios-map-discovery .map-a-shop-card,
-  html.ios-map-discovery .map-a-peek-card,
-  html.ios-map-discovery .map-a-card { background:var(--tab-paper) !important; color:var(--tab-ink) !important; }
-  html.ios-map-discovery .map-a-card-region :is(h3,h4,strong,.map-a-shop-name,.map-a-shop-title) { color:var(--tab-ink) !important; }
-  html.ios-map-discovery .ios-map-nav-tabs,
-  html.ios-map-discovery .bottom-nav .nearby-btn {
+  html:where(.ios-native, .android-native).ios-map-discovery .ios-map-search-actions button { color:var(--tab-accent); }
+  html:where(.ios-native, .android-native).ios-map-discovery .ios-map-search-actions svg { stroke:var(--tab-accent); }
+  html:where(.ios-native, .android-native).ios-map-discovery .ios-map-chips button.is-active { background:#583a30 !important; color:#ffbba9 !important; }
+  html:where(.ios-native, .android-native).ios-map-discovery .map-a-shop-card,
+  html:where(.ios-native, .android-native).ios-map-discovery .map-a-peek-card,
+  html:where(.ios-native, .android-native).ios-map-discovery .map-a-card { background:var(--tab-paper) !important; color:var(--tab-ink) !important; }
+  html:where(.ios-native, .android-native).ios-map-discovery .map-a-card-region :is(h3,h4,strong,.map-a-shop-name,.map-a-shop-title) { color:var(--tab-ink) !important; }
+  html:where(.ios-native, .android-native).ios-map-discovery .ios-map-nav-tabs,
+  html:where(.ios-native, .android-native).ios-map-discovery .bottom-nav .nearby-btn {
     background:rgba(43,40,38,.9) !important; border-color:#ffffff26; box-shadow:0 3px 18px #0005;
   }
-  html.ios-map-discovery .bottom-nav .nav-item { color:#ded5ce !important; }
-  html.ios-map-discovery .bottom-nav .nav-item.active { color:var(--tab-accent) !important; background:#6a493d80 !important; }
-  html.ios-map-discovery .bottom-nav .nearby-btn { color:var(--tab-accent) !important; }
-  html.ios-map-discovery .bottom-nav .nearby-btn.is-now-active { background:#b34d37 !important; color:white !important; }
-  html.ios-map-discovery #map-announcement-banner { background:#382e22; color:#f4dab0; border-color:#766049; }
+  html:where(.ios-native, .android-native).ios-map-discovery .bottom-nav .nav-item { color:#ded5ce !important; }
+  html:where(.ios-native, .android-native).ios-map-discovery .bottom-nav .nav-item.active { color:var(--tab-accent) !important; background:#6a493d80 !important; }
+  html:where(.ios-native, .android-native).ios-map-discovery .bottom-nav .nearby-btn { color:var(--tab-accent) !important; }
+  html:where(.ios-native, .android-native).ios-map-discovery .bottom-nav .nearby-btn.is-now-active { background:#b34d37 !important; color:white !important; }
+  html:where(.ios-native, .android-native).ios-map-discovery #map-announcement-banner { background:#382e22; color:#f4dab0; border-color:#766049; }
 }
 html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !important; border-color:transparent; box-shadow:none; backdrop-filter:none; -webkit-backdrop-filter:none; }
 @media (prefers-color-scheme:dark) {
- html.ios-native-glass .bottom-nav .nearby-btn.is-now-active { background:#b34d37cc !important; }
+ html:where(.ios-native, .android-native).ios-native-glass .bottom-nav .nearby-btn.is-now-active { background:#b34d37cc !important; }
 }
 </style>
 <style>
 @media (prefers-color-scheme:dark) {
- #tab-mypage .mypage-empty { background:var(--tab-paper); border-color:var(--tab-rule); }
- #tab-mypage .mypage-empty-title { color:var(--tab-ink); }
- #tab-mypage :is(.mypage-empty-description,.mypage-empty-local-note) { color:var(--tab-muted); }
- #tab-mypage .mypage-empty-primary { background:var(--tab-accent);color:#321b15; }
- #tab-mypage .mypage-empty-secondary { background:var(--tab-paper);color:var(--tab-accent);border-color:var(--tab-rule); }
- html.ios-map-discovery .map-a-card-name { color:var(--tab-ink); }
- html.ios-map-discovery :is(.map-a-card-distance,.map-a-card-area-inline,.map-a-card-hours) { color:var(--tab-muted); }
- html.ios-map-discovery .map-a-card-region[data-ios-snap="full"] { background:var(--tab-paper); }
+ html:where(.ios-native, .android-native) #tab-mypage .mypage-empty { background:var(--tab-paper); border-color:var(--tab-rule); }
+ html:where(.ios-native, .android-native) #tab-mypage .mypage-empty-title { color:var(--tab-ink); }
+ html:where(.ios-native, .android-native) #tab-mypage :is(.mypage-empty-description,.mypage-empty-local-note) { color:var(--tab-muted); }
+ html:where(.ios-native, .android-native) #tab-mypage .mypage-empty-primary { background:var(--tab-accent);color:#321b15; }
+ html:where(.ios-native, .android-native) #tab-mypage .mypage-empty-secondary { background:var(--tab-paper);color:var(--tab-accent);border-color:var(--tab-rule); }
+ html:where(.ios-native, .android-native).ios-map-discovery .map-a-card-name { color:var(--tab-ink); }
+ html:where(.ios-native, .android-native).ios-map-discovery :is(.map-a-card-distance,.map-a-card-area-inline,.map-a-card-hours) { color:var(--tab-muted); }
+ html:where(.ios-native, .android-native).ios-map-discovery .map-a-card-region[data-ios-snap="full"] { background:var(--tab-paper); }
 }
 </style><style>
 .shop-community-more { display:block;width:100%;min-height:44px;margin:12px 0;padding:12px;border:1px solid var(--tab-rule,#e5ded5);border-radius:12px;background:var(--tab-paper,#fff);color:var(--tab-accent,#ad382a);font:inherit;cursor:pointer; }
@@ -6635,99 +6637,99 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
 <style id="dark-readability-refinement">
 @media (prefers-color-scheme:dark) {
   /* Android/WebViewでも営業中フィルターの状態を色で判別できるようにする。 */
-  html.ios-map-discovery #map-a-open-toggle.is-active {
+  html:where(.ios-native, .android-native).ios-map-discovery #map-a-open-toggle.is-active {
     background:#16815f !important;
     border-color:#35b889 !important;
     color:#fff !important;
     box-shadow:0 2px 10px rgba(0,0,0,.28);
   }
-  #shop-detail-modal #detail-name { background:transparent !important;text-shadow:none !important;-webkit-text-stroke:0 !important; }
-  .feed-post-card .feed-shop-name { text-shadow:none !important;-webkit-text-stroke:0 !important; }
-  html:not(.ios-map-discovery) .bottom-nav {
+  html:where(.ios-native, .android-native) #shop-detail-modal #detail-name { background:transparent !important;text-shadow:none !important;-webkit-text-stroke:0 !important; }
+  html:where(.ios-native, .android-native) .feed-post-card .feed-shop-name { text-shadow:none !important;-webkit-text-stroke:0 !important; }
+  html:where(.ios-native, .android-native):not(.ios-map-discovery) .bottom-nav {
     background:var(--tab-paper);
     border-top-color:var(--tab-rule);
   }
-  .bottom-nav .nav-item { color:#ded5ce !important; }
-  .bottom-nav .nav-item.active { color:var(--tab-accent) !important; }
-  #tab-mypage .mypage-account-card { background:transparent !important;color:var(--tab-muted) !important; }
-  .play-store-prompt {
+  html:where(.ios-native, .android-native) .bottom-nav .nav-item { color:#ded5ce !important; }
+  html:where(.ios-native, .android-native) .bottom-nav .nav-item.active { color:var(--tab-accent) !important; }
+  html:where(.ios-native, .android-native) #tab-mypage .mypage-account-card { background:transparent !important;color:var(--tab-muted) !important; }
+  html:where(.ios-native, .android-native) .play-store-prompt {
     background:var(--tab-paper);
     color:var(--tab-ink);
     border-color:var(--ui-rule);
   }
   /* Keep surfaces and their text together, including the discovery sheet overrides. */
-  html[data-map-ui="a"] #shop-detail-modal :is(.modal-content,.modal-header,.modal-body) {
+  html:where(.ios-native, .android-native)[data-map-ui="a"] #shop-detail-modal :is(.modal-content,.modal-header,.modal-body) {
     background:var(--tab-paper) !important; color:var(--tab-ink) !important;
     border-color:var(--tab-rule) !important;
   }
-  #shop-detail-modal :is(h2,.section-title,.stat-value,#detail-name,.description) { color:var(--tab-ink) !important; }
-  #shop-detail-modal :is(.detail-area-row,.detail-distance,#detail-kana,.stat-label,#detail-photo-count,#detail-note-inline) { color:var(--tab-muted) !important; }
-  #shop-detail-modal :is(.close-btn,.share-btn,.btn-nav,.btn-want,.btn-favorite,.stat-card),
-  #shop-detail-modal #hours-section > div,
-  #public-shop-page :is(.psp-route-actions a,.psp-links a,.psp-photo-credit) {
+  html:where(.ios-native, .android-native) #shop-detail-modal :is(h2,.section-title,.stat-value,#detail-name,.description) { color:var(--tab-ink) !important; }
+  html:where(.ios-native, .android-native) #shop-detail-modal :is(.detail-area-row,.detail-distance,#detail-kana,.stat-label,#detail-photo-count,#detail-note-inline) { color:var(--tab-muted) !important; }
+  html:where(.ios-native, .android-native) #shop-detail-modal :is(.close-btn,.share-btn,.btn-nav,.btn-want,.btn-favorite,.stat-card),
+  html:where(.ios-native, .android-native) #shop-detail-modal #hours-section > div,
+  html:where(.ios-native, .android-native) #public-shop-page :is(.psp-route-actions a,.psp-links a,.psp-photo-credit) {
     background:#35302d !important; color:var(--tab-ink) !important; border-color:var(--tab-rule) !important;
     box-shadow:none;
   }
-  #public-shop-page :is(.psp-lineage-tree-link,.psp-lineage-path button) { color:var(--tab-accent); }
-  #public-shop-page .psp-hours-row { border-bottom-color:var(--tab-rule); }
-  #shop-detail-modal #detail-page-btn { color:var(--tab-accent) !important; }
-  #shop-detail-modal :is(#detail-hours-today,#detail-hours-all) :is(div,span,strong) { color:var(--tab-ink) !important; border-color:var(--tab-rule) !important; }
-  #shop-detail-modal :is(.btn-primary,.btn-want.active,.btn-favorite.active) { background:var(--tab-accent) !important;color:#321b15 !important; }
-  :is(.feed-post-card,.jiro-feed-card) {
+  html:where(.ios-native, .android-native) #public-shop-page :is(.psp-lineage-tree-link,.psp-lineage-path button) { color:var(--tab-accent); }
+  html:where(.ios-native, .android-native) #public-shop-page .psp-hours-row { border-bottom-color:var(--tab-rule); }
+  html:where(.ios-native, .android-native) #shop-detail-modal #detail-page-btn { color:var(--tab-accent) !important; }
+  html:where(.ios-native, .android-native) #shop-detail-modal :is(#detail-hours-today,#detail-hours-all) :is(div,span,strong) { color:var(--tab-ink) !important; border-color:var(--tab-rule) !important; }
+  html:where(.ios-native, .android-native) #shop-detail-modal :is(.btn-primary,.btn-want.active,.btn-favorite.active) { background:var(--tab-accent) !important;color:#321b15 !important; }
+  html:where(.ios-native, .android-native) :is(.feed-post-card,.jiro-feed-card) {
     background:var(--tab-paper) !important;
     border-color:#827369 !important;
   }
-  .feed-post-card .feed-actions { border-top-color:var(--ui-rule); }
-  .feed-post-card :is(.feed-user-name,.feed-shop-name,.feed-order-line,.feed-memo) { color:var(--tab-ink) !important; }
-  .feed-post-card :is(.feed-user-meta,.feed-shop-meta) { color:var(--tab-muted) !important; }
-  .feed-post-card :is(.feed-inline-follow,.feed-memo-more) { color:var(--tab-accent) !important; }
-  .feed-post-card .feed-map-btn { background:#46332c;color:var(--tab-accent); }
-  #tab-feed :is(.feed-ranking-summary,.feed-ranking-card,.feed-ranking-detail-list) { background:var(--tab-paper) !important;border-color:var(--tab-rule) !important;color:var(--tab-ink) !important; }
-  #tab-feed .feed-ranking-summary-title { color:var(--tab-ink); }
-  #tab-feed :is(.feed-ranking-summary-period,.feed-ranking-total-unit) { color:var(--tab-muted); }
-  #tab-feed :is(.feed-ranking-total-value,.feed-ranking-summary-mark,#feed-summary-chevron) { color:var(--tab-accent); }
-  #tab-feed .feed-ranking-summary-mark { background:#46332c; }
-  #tab-feed .feed-scope-tab { color:var(--tab-muted) !important; }
-  #tab-feed .feed-scope-tab[aria-selected="true"] { color:var(--tab-accent) !important;border-color:var(--tab-accent) !important; }
-  #tab-mypage .public-profile-identity { background:transparent !important; }
-  #tab-mypage .mypage-photo-grid { background:var(--tab-canvas);gap:3px; }
-  #lineage-suggestions { background:var(--tab-paper); border-color:var(--ui-rule); }
-  #lineage-suggestions .lineage-sitem { border-top-color:var(--tab-rule); }
-  #lineage-suggestions .lineage-sitem:is(:hover,:active) { background:var(--ui-surface); }
-  #lineage-suggestions .lineage-smeta { color:var(--tab-muted); opacity:1; }
-  .lineage-group-popup { border-color:var(--ui-rule); }
-  #tab-lineage :is(.lineage-node,.g-layer) .lineage-node-name { color:#fff; }
-  #tab-lineage :is(.lineage-node,.g-layer):is(.g-yosh-light,.g-oud,.g-oud-light,.g-rokkaku,.g-musa,.g-taiki,.g-isse-light,.g-closed) .lineage-node-name { color:#171310; }
-  #tab-lineage .lineage-node-name .lineage-jump { color:inherit !important; }
-  #tab-lineage .lineage-chip { box-shadow:none; }
+  html:where(.ios-native, .android-native) .feed-post-card .feed-actions { border-top-color:var(--ui-rule); }
+  html:where(.ios-native, .android-native) .feed-post-card :is(.feed-user-name,.feed-shop-name,.feed-order-line,.feed-memo) { color:var(--tab-ink) !important; }
+  html:where(.ios-native, .android-native) .feed-post-card :is(.feed-user-meta,.feed-shop-meta) { color:var(--tab-muted) !important; }
+  html:where(.ios-native, .android-native) .feed-post-card :is(.feed-inline-follow,.feed-memo-more) { color:var(--tab-accent) !important; }
+  html:where(.ios-native, .android-native) .feed-post-card .feed-map-btn { background:#46332c;color:var(--tab-accent); }
+  html:where(.ios-native, .android-native) #tab-feed :is(.feed-ranking-summary,.feed-ranking-card,.feed-ranking-detail-list) { background:var(--tab-paper) !important;border-color:var(--tab-rule) !important;color:var(--tab-ink) !important; }
+  html:where(.ios-native, .android-native) #tab-feed .feed-ranking-summary-title { color:var(--tab-ink); }
+  html:where(.ios-native, .android-native) #tab-feed :is(.feed-ranking-summary-period,.feed-ranking-total-unit) { color:var(--tab-muted); }
+  html:where(.ios-native, .android-native) #tab-feed :is(.feed-ranking-total-value,.feed-ranking-summary-mark,#feed-summary-chevron) { color:var(--tab-accent); }
+  html:where(.ios-native, .android-native) #tab-feed .feed-ranking-summary-mark { background:#46332c; }
+  html:where(.ios-native, .android-native) #tab-feed .feed-scope-tab { color:var(--tab-muted) !important; }
+  html:where(.ios-native, .android-native) #tab-feed .feed-scope-tab[aria-selected="true"] { color:var(--tab-accent) !important;border-color:var(--tab-accent) !important; }
+  html:where(.ios-native, .android-native) #tab-mypage .public-profile-identity { background:transparent !important; }
+  html:where(.ios-native, .android-native) #tab-mypage .mypage-photo-grid { background:var(--tab-canvas);gap:3px; }
+  html:where(.ios-native, .android-native) #lineage-suggestions { background:var(--tab-paper); border-color:var(--ui-rule); }
+  html:where(.ios-native, .android-native) #lineage-suggestions .lineage-sitem { border-top-color:var(--tab-rule); }
+  html:where(.ios-native, .android-native) #lineage-suggestions .lineage-sitem:is(:hover,:active) { background:var(--ui-surface); }
+  html:where(.ios-native, .android-native) #lineage-suggestions .lineage-smeta { color:var(--tab-muted); opacity:1; }
+  html:where(.ios-native, .android-native) .lineage-group-popup { border-color:var(--ui-rule); }
+  html:where(.ios-native, .android-native) #tab-lineage :is(.lineage-node,.g-layer) .lineage-node-name { color:#fff; }
+  html:where(.ios-native, .android-native) #tab-lineage :is(.lineage-node,.g-layer):is(.g-yosh-light,.g-oud,.g-oud-light,.g-rokkaku,.g-musa,.g-taiki,.g-isse-light,.g-closed) .lineage-node-name { color:#171310; }
+  html:where(.ios-native, .android-native) #tab-lineage .lineage-node-name .lineage-jump { color:inherit !important; }
+  html:where(.ios-native, .android-native) #tab-lineage .lineage-chip { box-shadow:none; }
 
   /* The public profile lives outside the My Page tab. */
-  html.ios-native #public-profile-page,
-  html.ios-native #public-profile-page #community-profile-view,
-  html.ios-native #public-profile-page #community-profile-view > .modal-body {
+  html:where(.ios-native, .android-native).ios-native #public-profile-page,
+  html:where(.ios-native, .android-native).ios-native #public-profile-page #community-profile-view,
+  html:where(.ios-native, .android-native).ios-native #public-profile-page #community-profile-view > .modal-body {
     background:var(--tab-canvas) !important;
     color:var(--tab-ink);
   }
-  html.ios-native #public-profile-page .public-profile-identity {
+  html:where(.ios-native, .android-native).ios-native #public-profile-page .public-profile-identity {
     background:transparent !important;
   }
-  html.ios-native #public-profile-page :is(.public-profile-page-heading h1,.public-profile-metric strong,
+  html:where(.ios-native, .android-native).ios-native #public-profile-page :is(.public-profile-page-heading h1,.public-profile-metric strong,
     .mypage-section-title,#user-profile-name,.lineage-donut-total,.lineage-analysis-name,
     .lineage-bars-heading strong,.lineage-visit-mode-copy strong,.mypage-ranking-item) {
     color:var(--tab-ink) !important;
   }
-  html.ios-native #public-profile-page :is(.public-profile-kicker,#user-profile-bio,#user-profile-loading,
+  html:where(.ios-native, .android-native).ios-native #public-profile-page :is(.public-profile-kicker,#user-profile-bio,#user-profile-loading,
     .public-profile-metric span,.profile-first-shop span,.mypage-section-sub,.public-profile-note,
     .lineage-chart-label,.lineage-donut-total span,.lineage-donut-legend-row,.lineage-donut-legend-value,
     .lineage-bars-heading span,.lineage-visit-mode-copy span,.lineage-analysis-meta,
     .lineage-analysis-open-hint,.mypage-ranking-count) {
     color:var(--tab-muted) !important;
   }
-  html.ios-native #public-profile-page :is(.public-profile-metric,.public-profile-tabs-wrap,
+  html:where(.ios-native, .android-native).ios-native #public-profile-page :is(.public-profile-metric,.public-profile-tabs-wrap,
     .mypage-ranking-item) {
     border-color:var(--tab-rule);
   }
-  html.ios-native #public-profile-page :is(.public-profile-heading-close,.public-profile-settings-btn,
+  html:where(.ios-native, .android-native).ios-native #public-profile-page :is(.public-profile-heading-close,.public-profile-settings-btn,
     .lineage-donut-card,.lineage-visit-mode,.lineage-analysis-item,.mypage-ranking-list,
     .mypage-ranking-item,.mypage-empty,.mypage-empty-secondary) {
     background:var(--tab-paper);
@@ -6735,65 +6737,65 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
     color:var(--tab-ink);
     box-shadow:none;
   }
-  html.ios-native #public-profile-page :is(.mypage-photo-grid:not(.is-empty),.mypage-photo-cell) {
+  html:where(.ios-native, .android-native).ios-native #public-profile-page :is(.mypage-photo-grid:not(.is-empty),.mypage-photo-cell) {
     background:var(--tab-canvas);
   }
-  html.ios-native #public-profile-page :is(.profile-view-tabs,.lineage-sort-control,
+  html:where(.ios-native, .android-native).ios-native #public-profile-page :is(.profile-view-tabs,.lineage-sort-control,
     .lineage-visit-mode-control,.lineage-analysis-track) {
     background:#3b3531;
   }
-  html.ios-native #public-profile-page :is(.profile-view-tab,.lineage-sort-button,.lineage-visit-mode-button) {
+  html:where(.ios-native, .android-native).ios-native #public-profile-page :is(.profile-view-tab,.lineage-sort-button,.lineage-visit-mode-button) {
     color:var(--tab-muted);
   }
-  html.ios-native #public-profile-page :is(.profile-view-tab,.lineage-sort-button,
+  html:where(.ios-native, .android-native).ios-native #public-profile-page :is(.profile-view-tab,.lineage-sort-button,
     .lineage-visit-mode-button)[aria-selected="true"] {
     background:#583a30;
     color:var(--tab-ink);
     box-shadow:inset 0 0 0 1px var(--tab-accent);
   }
-  html.ios-native #public-profile-page .lineage-donut::after { background:var(--tab-paper); }
-  html.ios-native #public-profile-page :is(.mypage-count-label,.lineage-donut-more,
+  html:where(.ios-native, .android-native).ios-native #public-profile-page .lineage-donut::after { background:var(--tab-paper); }
+  html:where(.ios-native, .android-native).ios-native #public-profile-page :is(.mypage-count-label,.lineage-donut-more,
     .lineage-analysis-bowls,.mypage-ranking-order) {
     color:var(--tab-accent);
   }
   /* Follow changes also set inline colors in the shared feed handler. */
-  html.ios-native #public-profile-page #user-profile-follow-btn {
+  html:where(.ios-native, .android-native).ios-native #public-profile-page #user-profile-follow-btn {
     background:var(--tab-accent) !important;
     color:#321b15 !important;
     border:1px solid var(--tab-accent) !important;
   }
-  html.ios-native #public-profile-page #user-profile-follow-btn[data-following="1"] {
+  html:where(.ios-native, .android-native).ios-native #public-profile-page #user-profile-follow-btn[data-following="1"] {
     background:#35302d !important;
     color:var(--tab-ink) !important;
     border-color:var(--tab-rule) !important;
   }
-  html.ios-native #public-profile-page #user-profile-follow-btn:disabled { opacity:.65; }
+  html:where(.ios-native, .android-native).ios-native #public-profile-page #user-profile-follow-btn:disabled { opacity:.65; }
 
-  html.ios-native :is(#ios-ramen-mode-modal,#ios-home-mode-modal) {
+  html:where(.ios-native, .android-native).ios-native :is(#ios-ramen-mode-modal,#ios-home-mode-modal) {
     --ios-sheet-control:#35302d;
   }
-  html.ios-native :is(#ios-ramen-mode-modal,#ios-home-mode-modal)
+  html:where(.ios-native, .android-native).ios-native :is(#ios-ramen-mode-modal,#ios-home-mode-modal)
   :is([data-ios-ramen-mode],[data-ios-home-mode],.ios-mode-icon-option,.close-btn) {
     background:var(--ios-sheet-control);
     color:var(--tab-ink);
     border-color:var(--tab-rule);
   }
-  html.ios-native :is(#ios-ramen-mode-modal,#ios-home-mode-modal)
+  html:where(.ios-native, .android-native).ios-native :is(#ios-ramen-mode-modal,#ios-home-mode-modal)
   :is([data-ios-ramen-mode],[data-ios-home-mode]).selected {
     background:#583a30;
     color:var(--tab-ink);
     border-color:var(--tab-accent);
   }
-  html.ios-native :is(#ios-ramen-mode-modal,#ios-home-mode-modal) :is(.ios-mode-description,button small) {
+  html:where(.ios-native, .android-native).ios-native :is(#ios-ramen-mode-modal,#ios-home-mode-modal) :is(.ios-mode-description,button small) {
     color:var(--tab-muted);
   }
-  html.ios-native #ios-change-icon { accent-color:var(--tab-accent); }
-  html.ios-native #ios-ramen-mode-modal #ios-mode-apply {
+  html:where(.ios-native, .android-native).ios-native #ios-change-icon { accent-color:var(--tab-accent); }
+  html:where(.ios-native, .android-native).ios-native #ios-ramen-mode-modal #ios-mode-apply {
     background:var(--tab-accent);
     color:#321b15;
   }
 
-  html[data-map-ui="a"] .map-a-adjust-panel {
+  html:where(.ios-native, .android-native)[data-map-ui="a"] .map-a-adjust-panel {
     --map-a-paper:var(--tab-canvas);
     --map-a-ink:var(--tab-ink);
     --map-a-muted:var(--tab-muted);
@@ -6801,71 +6803,71 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
     --map-a-brand:var(--tab-accent);
     color:var(--map-a-ink);
   }
-  html[data-map-ui="a"] .map-a-adjust-panel :is(.map-a-close-button,.map-a-adjust-tabs,.map-a-adjust-footer) {
+  html:where(.ios-native, .android-native)[data-map-ui="a"] .map-a-adjust-panel :is(.map-a-close-button,.map-a-adjust-tabs,.map-a-adjust-footer) {
     background:var(--tab-paper);
     color:var(--tab-ink);
   }
-  html[data-map-ui="a"] .map-a-adjust-panel :is(.map-a-adjust-tab,.map-a-control-title,.map-a-control-summary) {
+  html:where(.ios-native, .android-native)[data-map-ui="a"] .map-a-adjust-panel :is(.map-a-adjust-tab,.map-a-control-title,.map-a-control-summary) {
     color:var(--tab-muted);
   }
-  html[data-map-ui="a"] .map-a-adjust-panel :is(.map-a-choice-list,.map-a-category-group,.map-a-schedule-fields) {
+  html:where(.ios-native, .android-native)[data-map-ui="a"] .map-a-adjust-panel :is(.map-a-choice-list,.map-a-category-group,.map-a-schedule-fields) {
     background:var(--tab-paper);
   }
-  html[data-map-ui="a"] .map-a-adjust-panel .map-a-quick-filter-list { background:transparent; }
-  html[data-map-ui="a"] .map-a-adjust-panel :is(.map-a-quick-filter-list .map-a-switch-row,.map-a-category-chip,
+  html:where(.ios-native, .android-native)[data-map-ui="a"] .map-a-adjust-panel .map-a-quick-filter-list { background:transparent; }
+  html:where(.ios-native, .android-native)[data-map-ui="a"] .map-a-adjust-panel :is(.map-a-quick-filter-list .map-a-switch-row,.map-a-category-chip,
     .map-a-category-group-toggle,.map-a-schedule-field select,.map-a-schedule-field input,.map-a-reset-button) {
     background:#35302d;
     border-color:var(--tab-rule);
     color:var(--tab-ink);
   }
-  html[data-map-ui="a"] .map-a-adjust-panel :is(.map-a-adjust-tab.is-active,.map-a-category-chip.is-active,
+  html:where(.ios-native, .android-native)[data-map-ui="a"] .map-a-adjust-panel :is(.map-a-adjust-tab.is-active,.map-a-category-chip.is-active,
     .map-a-category-group-toggle.is-active,.map-a-choice-row:has(input:checked),.map-a-switch-row:has(input:checked)) {
     background:#583a30;
     border-color:var(--tab-accent);
     color:var(--tab-ink);
   }
-  html[data-map-ui="a"] .map-a-adjust-panel .map-a-category-chip.is-active {
+  html:where(.ios-native, .android-native)[data-map-ui="a"] .map-a-adjust-panel .map-a-category-chip.is-active {
     box-shadow:inset 0 0 0 1px var(--tab-accent);
   }
-  html[data-map-ui="a"] .map-a-adjust-panel :is(.map-a-choice-row,.map-a-switch-row):has(input:checked) .map-a-choice-copy strong {
+  html:where(.ios-native, .android-native)[data-map-ui="a"] .map-a-adjust-panel :is(.map-a-choice-row,.map-a-switch-row):has(input:checked) .map-a-choice-copy strong {
     color:var(--tab-accent);
   }
-  html[data-map-ui="a"] .map-a-adjust-panel .map-a-apply-button:enabled { color:#321b15; }
-  html[data-map-ui="a"] .map-a-adjust-panel .map-a-apply-button:disabled {
+  html:where(.ios-native, .android-native)[data-map-ui="a"] .map-a-adjust-panel .map-a-apply-button:enabled { color:#321b15; }
+  html:where(.ios-native, .android-native)[data-map-ui="a"] .map-a-adjust-panel .map-a-apply-button:disabled {
     background:#35302d;
     color:var(--tab-muted);
   }
-  html[data-map-ui="a"] .map-a-layer-panel {
+  html:where(.ios-native, .android-native)[data-map-ui="a"] .map-a-layer-panel {
     background:var(--tab-paper);
     border-color:var(--tab-rule);
     color:var(--tab-ink);
   }
-  html[data-map-ui="a"] .map-a-layer-panel :is(.map-a-layer-panel-head button,.map-a-layer-segments,.map-a-layer-appearance select) {
+  html:where(.ios-native, .android-native)[data-map-ui="a"] .map-a-layer-panel :is(.map-a-layer-panel-head button,.map-a-layer-segments,.map-a-layer-appearance select) {
     background:#35302d;
     color:var(--tab-ink);
   }
-  html[data-map-ui="a"] .map-a-layer-panel :is(.map-a-layer-toggle-row small,.map-a-layer-segments button) {
+  html:where(.ios-native, .android-native)[data-map-ui="a"] .map-a-layer-panel :is(.map-a-layer-toggle-row small,.map-a-layer-segments button) {
     color:var(--tab-muted);
   }
-  html[data-map-ui="a"] .map-a-layer-panel .map-a-layer-toggle-row { border-color:var(--tab-rule); }
-  html[data-map-ui="a"] .map-a-layer-panel .map-a-layer-segments button.is-active {
+  html:where(.ios-native, .android-native)[data-map-ui="a"] .map-a-layer-panel .map-a-layer-toggle-row { border-color:var(--tab-rule); }
+  html:where(.ios-native, .android-native)[data-map-ui="a"] .map-a-layer-panel .map-a-layer-segments button.is-active {
     background:#583a30;
     color:var(--tab-ink);
   }
 
-  html.ios-native #public-shop-page { background:var(--tab-canvas); color:var(--tab-ink); }
-  html.ios-native #public-shop-page :is(.psp-brand,.psp-today-hours,.psp-lineage-category) { color:var(--tab-ink); }
-  html.ios-native #public-shop-page :is(.psp-reading,.psp-area,.psp-kicker,.psp-note,.psp-section p,
+  html:where(.ios-native, .android-native).ios-native #public-shop-page { background:var(--tab-canvas); color:var(--tab-ink); }
+  html:where(.ios-native, .android-native).ios-native #public-shop-page :is(.psp-brand,.psp-today-hours,.psp-lineage-category) { color:var(--tab-ink); }
+  html:where(.ios-native, .android-native).ios-native #public-shop-page :is(.psp-reading,.psp-area,.psp-kicker,.psp-note,.psp-section p,
     .psp-stat span,.psp-history-row,.psp-lineage-arrow) { color:var(--tab-muted); }
-  html.ios-native #public-shop-page .psp-map-back { color:var(--tab-accent); }
-  html.ios-native #public-shop-page :is(.psp-section,.psp-map-tile,.psp-stat,.psp-history-row) {
+  html:where(.ios-native, .android-native).ios-native #public-shop-page .psp-map-back { color:var(--tab-accent); }
+  html:where(.ios-native, .android-native).ios-native #public-shop-page :is(.psp-section,.psp-map-tile,.psp-stat,.psp-history-row) {
     border-color:var(--tab-rule);
   }
-  html.ios-native #public-shop-page .psp-origin { color:var(--tab-accent); }
-  html.ios-native #public-shop-page .psp-status.is-open { color:#79dfb8; }
-  html.ios-native #public-shop-page .psp-status.is-soon { color:#ffcb83; }
-  html.ios-native #public-shop-page .psp-status.is-closed { color:#ffafa6; }
-  html.ios-native #public-shop-page :is(.psp-share,.psp-heading-back,.psp-back,
+  html:where(.ios-native, .android-native).ios-native #public-shop-page .psp-origin { color:var(--tab-accent); }
+  html:where(.ios-native, .android-native).ios-native #public-shop-page .psp-status.is-open { color:#79dfb8; }
+  html:where(.ios-native, .android-native).ios-native #public-shop-page .psp-status.is-soon { color:#ffcb83; }
+  html:where(.ios-native, .android-native).ios-native #public-shop-page .psp-status.is-closed { color:#ffafa6; }
+  html:where(.ios-native, .android-native).ios-native #public-shop-page :is(.psp-share,.psp-heading-back,.psp-back,
     .psp-own,.psp-actions button,.psp-report,.psp-lineage,.psp-origin,
     .psp-photo,.psp-empty) {
     background:#35302d;
@@ -6873,37 +6875,37 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
     color:var(--tab-ink);
     box-shadow:none;
   }
-  #public-shop-page #psp-lineage {
+  html:where(.ios-native, .android-native) #public-shop-page #psp-lineage {
     border-left-color:var(--psp-category-color,var(--tab-accent));
     background:#35302d;
     background:color-mix(in srgb,var(--psp-category-color,var(--tab-accent)) 12%,#35302d);
   }
-  #public-shop-page .psp-eyebrow {
+  html:where(.ios-native, .android-native) #public-shop-page .psp-eyebrow {
     background:#35302d;
     background:color-mix(in srgb,var(--psp-category-color,var(--tab-accent)) 42%,#35302d);
     color:var(--tab-ink);
   }
-  #public-shop-page .psp-eyebrow[data-category="王道家（王道乃印）"] {
+  html:where(.ios-native, .android-native) #public-shop-page .psp-eyebrow[data-category="王道家（王道乃印）"] {
     background:var(--psp-category-color,#fff59d);
     color:#000;
   }
-  html.ios-native #public-shop-page :is(.psp-actions button.active,.psp-record) {
+  html:where(.ios-native, .android-native).ios-native #public-shop-page :is(.psp-actions button.active,.psp-record) {
     background:var(--tab-accent);
     border-color:var(--tab-accent);
     color:#321b15;
   }
-  html.ios-native #public-shop-page .psp-hours-row {
+  html:where(.ios-native, .android-native).ios-native #public-shop-page .psp-hours-row {
     border-color:var(--tab-rule);
     color:var(--tab-muted);
     font-size:13px;
     padding:9px 0;
   }
-  html.ios-native #public-shop-page .psp-hours-row strong {
+  html:where(.ios-native, .android-native).ios-native #public-shop-page .psp-hours-row strong {
     color:var(--tab-ink);
     text-align:right;
     font-variant-numeric:tabular-nums;
   }
-  html.ios-native #public-shop-page .psp-hours-row[aria-current="date"] {
+  html:where(.ios-native, .android-native).ios-native #public-shop-page .psp-hours-row[aria-current="date"] {
     background:#35302d;
     color:var(--tab-ink);
     border-radius:8px;
@@ -25969,7 +25971,7 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
       document.documentElement.classList.toggle('mobile-web-map', tabletOrPhone);
       const style = document.createElement('link');
       style.rel = 'stylesheet';
-      style.href = 'ios-map-discovery.css?v=20261225-x-search';
+      style.href = 'ios-map-discovery.css?v=20261225-web-light';
       document.head.append(style);
     }
   </script>

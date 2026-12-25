@@ -407,30 +407,30 @@ html.ios-map-discovery .bottom-nav #btn-nearby-center {
   box-shadow:0 3px 18px #192e2326; backdrop-filter:blur(18px); -webkit-backdrop-filter:blur(18px);
 }
 @media (prefers-color-scheme:dark) {
- html.ios-map-discovery .bottom-nav #btn-nearby-center { background:rgba(52,49,47,.92) !important; border-color:#ffffff26 !important; color:#ffab97 !important; }
- html.ios-map-discovery .bottom-nav #btn-nearby-center.is-now-active { background:#b34d37 !important;color:#fff !important; }
- html.ios-map-discovery #map-a-search-trigger .map-a-search-copy,
- html.ios-map-discovery .ios-map-lineage-rail > .ios-map-new-toggle { color:#f4eee8 !important; }
- html.ios-map-discovery .ios-map-search-actions .header-btn svg { stroke:#ffab97 !important; }
- html.ios-map-discovery #map-announcement-banner button { color:#f4dab0; }
- #tab-feed .feed-toolbar, #tab-feed .feed-ranking-widget,
- #tab-feed .feed-ranking-summary, #tab-feed .feed-ranking-body,
- #tab-feed .feed-ranking-more { background:#2b2826 !important;color:#f4eee8 !important;border-color:#514841 !important; }
- #tab-feed .feed-ranking-summary *, #tab-feed .feed-ranking-more * { color:inherit !important; }
- #tab-feed .feed-scope-tab { color:#beb3aa !important; }
- #tab-feed .feed-scope-tab[aria-selected="true"] { color:#ffab97 !important; }
- #tab-mypage .mypage-count-label, #tab-lineage #lineage-toolbar-fixed > div:first-child,
- #tab-lineage #lineage-toolbar-fixed a { color:#beb3aa !important; }
+ html:where(.ios-native, .android-native).ios-map-discovery .bottom-nav #btn-nearby-center { background:rgba(52,49,47,.92) !important; border-color:#ffffff26 !important; color:#ffab97 !important; }
+ html:where(.ios-native, .android-native).ios-map-discovery .bottom-nav #btn-nearby-center.is-now-active { background:#b34d37 !important;color:#fff !important; }
+ html:where(.ios-native, .android-native).ios-map-discovery #map-a-search-trigger .map-a-search-copy,
+ html:where(.ios-native, .android-native).ios-map-discovery .ios-map-lineage-rail > .ios-map-new-toggle { color:#f4eee8 !important; }
+ html:where(.ios-native, .android-native).ios-map-discovery .ios-map-search-actions .header-btn svg { stroke:#ffab97 !important; }
+ html:where(.ios-native, .android-native).ios-map-discovery #map-announcement-banner button { color:#f4dab0; }
+ html:where(.ios-native, .android-native) #tab-feed .feed-toolbar, html:where(.ios-native, .android-native) #tab-feed .feed-ranking-widget,
+ html:where(.ios-native, .android-native) #tab-feed .feed-ranking-summary, html:where(.ios-native, .android-native) #tab-feed .feed-ranking-body,
+ html:where(.ios-native, .android-native) #tab-feed .feed-ranking-more { background:#2b2826 !important;color:#f4eee8 !important;border-color:#514841 !important; }
+ html:where(.ios-native, .android-native) #tab-feed .feed-ranking-summary *, html:where(.ios-native, .android-native) #tab-feed .feed-ranking-more * { color:inherit !important; }
+ html:where(.ios-native, .android-native) #tab-feed .feed-scope-tab { color:#beb3aa !important; }
+ html:where(.ios-native, .android-native) #tab-feed .feed-scope-tab[aria-selected="true"] { color:#ffab97 !important; }
+ html:where(.ios-native, .android-native) #tab-mypage .mypage-count-label, html:where(.ios-native, .android-native) #tab-lineage #lineage-toolbar-fixed > div:first-child,
+ html:where(.ios-native, .android-native) #tab-lineage #lineage-toolbar-fixed a { color:#beb3aa !important; }
 }
 @media (prefers-color-scheme:dark) {
- html #tab-feed > div.feed-toolbar:first-child,
- html #tab-feed .feed-ranking-more-button { background:#2b2826 !important;color:#ffab97 !important;border-color:#514841 !important; }
+ html:where(.ios-native, .android-native) #tab-feed > div.feed-toolbar:first-child,
+ html:where(.ios-native, .android-native) #tab-feed .feed-ranking-more-button { background:#2b2826 !important;color:#ffab97 !important;border-color:#514841 !important; }
 }
 
 /* Preserve the layers glyph when selected; the mobile button stays white. */
 html.ios-map-discovery #map-a-layer-trigger.is-active { color:#403a36; }
 @media (prefers-color-scheme:dark) {
- html.ios-map-discovery #map-a-layer-trigger.is-active { color:#f4eee8; }
+ html:where(.ios-native, .android-native).ios-map-discovery #map-a-layer-trigger.is-active { color:#f4eee8; }
 }
 
 /* Header trial: 38px mode artwork, 44px touch target, 48px common bar. */
@@ -480,40 +480,40 @@ html.ios-map-discovery .map-a-search-surface.is-open { transform:none; }
  html.ios-map-discovery .map-a-search-top { padding-left:10px; padding-right:10px; }
 }
 @media (prefers-color-scheme:dark) {
- html.ios-map-discovery .map-a-card-region[data-ios-snap="full"] {
+ html:where(.ios-native, .android-native).ios-map-discovery .map-a-card-region[data-ios-snap="full"] {
    background:var(--tab-paper,#2b2826);
    box-shadow:0 4px 24px #0005;
  }
- html.ios-map-discovery [data-ios-snap="full"] .ios-map-sheet-handle > span { background:var(--tab-muted,#beb3aa); }
- html.ios-map-discovery [data-ios-snap="full"] :is(#map-a-rail-heading,.ios-map-sheet-list-toggle,.ios-map-shop-row) {
+ html:where(.ios-native, .android-native).ios-map-discovery [data-ios-snap="full"] .ios-map-sheet-handle > span { background:var(--tab-muted,#beb3aa); }
+ html:where(.ios-native, .android-native).ios-map-discovery [data-ios-snap="full"] :is(#map-a-rail-heading,.ios-map-sheet-list-toggle,.ios-map-shop-row) {
    color:var(--tab-ink,#f4eee8);
  }
- html.ios-map-discovery [data-ios-snap="full"] :is(#map-a-rail-position,.ios-map-list-heading,.ios-map-list-note,.ios-map-shop-row small,.ios-map-shop-distance) {
+ html:where(.ios-native, .android-native).ios-map-discovery [data-ios-snap="full"] :is(#map-a-rail-position,.ios-map-list-heading,.ios-map-list-note,.ios-map-shop-row small,.ios-map-shop-distance) {
    color:var(--tab-muted,#beb3aa);
  }
- html.ios-map-discovery [data-ios-snap="full"] :is(.ios-map-shop-list,.ios-map-shop-row,.ios-map-list-heading) {
+ html:where(.ios-native, .android-native).ios-map-discovery [data-ios-snap="full"] :is(.ios-map-shop-list,.ios-map-shop-row,.ios-map-list-heading) {
    background:var(--tab-paper,#2b2826);
    border-color:var(--tab-rule,#514841);
  }
- html.ios-map-discovery [data-ios-snap="full"] .ios-map-shop-row.is-selected { background:#383330; }
- html.ios-map-discovery [data-ios-snap="full"] .ios-map-shop-status.is-open { color:#79dfb8; }
- html.ios-map-discovery [data-ios-snap="full"] .ios-map-shop-status.is-soon { color:#ffcb83; }
- html.ios-map-discovery [data-ios-snap="full"] .ios-map-shop-status.is-closed { color:var(--tab-muted,#beb3aa); }
- html.ios-map-discovery [data-ios-snap="full"] .ios-map-shop-photo { background:#383330; }
- html.ios-map-discovery .map-a-search-surface { background:var(--tab-canvas);color:var(--tab-ink); }
- html.ios-map-discovery .map-a-search-top,
- html.ios-map-discovery .map-a-search-field-wrap,
- html.ios-map-discovery .map-a-search-back { background:var(--tab-paper);color:var(--tab-ink);border-color:var(--tab-rule); }
- html.ios-map-discovery .map-a-search-input { color:var(--tab-ink); }
- html.ios-map-discovery .map-a-search-input::placeholder { color:var(--tab-muted); }
- html.ios-map-discovery .map-a-search-tab { color:var(--tab-muted); }
- html.ios-map-discovery .map-a-search-tab.is-active { color:var(--tab-accent); }
+ html:where(.ios-native, .android-native).ios-map-discovery [data-ios-snap="full"] .ios-map-shop-row.is-selected { background:#383330; }
+ html:where(.ios-native, .android-native).ios-map-discovery [data-ios-snap="full"] .ios-map-shop-status.is-open { color:#79dfb8; }
+ html:where(.ios-native, .android-native).ios-map-discovery [data-ios-snap="full"] .ios-map-shop-status.is-soon { color:#ffcb83; }
+ html:where(.ios-native, .android-native).ios-map-discovery [data-ios-snap="full"] .ios-map-shop-status.is-closed { color:var(--tab-muted,#beb3aa); }
+ html:where(.ios-native, .android-native).ios-map-discovery [data-ios-snap="full"] .ios-map-shop-photo { background:#383330; }
+ html:where(.ios-native, .android-native).ios-map-discovery .map-a-search-surface { background:var(--tab-canvas);color:var(--tab-ink); }
+ html:where(.ios-native, .android-native).ios-map-discovery .map-a-search-top,
+ html:where(.ios-native, .android-native).ios-map-discovery .map-a-search-field-wrap,
+ html:where(.ios-native, .android-native).ios-map-discovery .map-a-search-back { background:var(--tab-paper);color:var(--tab-ink);border-color:var(--tab-rule); }
+ html:where(.ios-native, .android-native).ios-map-discovery .map-a-search-input { color:var(--tab-ink); }
+ html:where(.ios-native, .android-native).ios-map-discovery .map-a-search-input::placeholder { color:var(--tab-muted); }
+ html:where(.ios-native, .android-native).ios-map-discovery .map-a-search-tab { color:var(--tab-muted); }
+ html:where(.ios-native, .android-native).ios-map-discovery .map-a-search-tab.is-active { color:var(--tab-accent); }
  /* This stylesheet is injected after index.html by the native wrapper. Keep
     the dark tab rules here so the light fixed colors above cannot win later. */
- html.ios-map-discovery .bottom-nav .nav-item { color:#ded5ce!important; }
- html.ios-map-discovery .bottom-nav .nav-item.active { color:#ffab97!important;background:#583a30!important; }
- html.ios-map-discovery .bottom-nav .nearby-btn { color:#ffab97!important; }
- html.ios-map-discovery .bottom-nav .nearby-btn.is-now-active { color:#fff!important;background:#a84935!important; }
+ html:where(.ios-native, .android-native).ios-map-discovery .bottom-nav .nav-item { color:#ded5ce!important; }
+ html:where(.ios-native, .android-native).ios-map-discovery .bottom-nav .nav-item.active { color:#ffab97!important;background:#583a30!important; }
+ html:where(.ios-native, .android-native).ios-map-discovery .bottom-nav .nearby-btn { color:#ffab97!important; }
+ html:where(.ios-native, .android-native).ios-map-discovery .bottom-nav .nearby-btn.is-now-active { color:#fff!important;background:#a84935!important; }
 }
 
 /* The Duo outer display shares its right edge with the camera and status bar. */
