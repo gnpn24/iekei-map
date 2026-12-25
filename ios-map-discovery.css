@@ -1477,4 +1477,10 @@ html.ios-map-discovery .ios-map-store-prompt {
   white-space:nowrap;
 }
 .ios-map-store-prompt .play-store-prompt-close { width:44px; height:44px; }
+html.ios-map-discovery .ios-map-store-prompt.is-app-store {
+  min-height:60px;
+  padding-block:8px;
+}
+.ios-map-store-prompt.is-app-store .play-store-prompt-note { display:block; }
+.ios-map-store-prompt.is-app-store .play-store-prompt-badge { width:auto; height:40px; }
 html.ios-map-discovery.ios-map-interacting .ios-map-store-prompt { visibility:hidden; pointer-events:none; }

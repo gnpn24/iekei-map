@@ -284,14 +284,21 @@
       const storeLink = storePrompt.querySelector('a');
       const android = document.documentElement.classList.contains('android-twitter-browser');
       const storeName = android ? 'Google Play' : 'App Store';
-      if (!android) {
+      const title = storePrompt.querySelector('.play-store-prompt-title');
+      if (android) {
+        title.textContent = 'アプリで使う';
+        storeLink.textContent = storeName + 'で見る';
+      } else {
         const appId = $('meta[name="apple-itunes-app"]').content.match(/app-id=(\d+)/)[1];
         storeLink.href = 'https://apps.apple.com/jp/app/id' + appId;
+        const badge = storeLink.querySelector('img');
+        badge.src = 'https://tools.applemediaservices.com/api/badges/download-on-the-app-store/black/ja-jp?size=250x83';
+        badge.alt = 'App Storeからダウンロード';
+        title.textContent = 'App Store版があります';
+        storePrompt.classList.add('is-app-store');
       }
       storePrompt.classList.add('ios-map-store-prompt');
       storePrompt.setAttribute('aria-label', 'アプリ版のご案内');
-      storePrompt.querySelector('.play-store-prompt-title').textContent = 'アプリで使う';
-      storeLink.textContent = storeName + 'で見る';
       storeLink.setAttribute('aria-label', storeName + 'でアプリ版を見る');
       storePrompt.querySelector('button').setAttribute('aria-label', 'アプリ版の案内を閉じる');
       topControls.append(storePrompt);
