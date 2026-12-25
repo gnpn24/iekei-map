@@ -1446,12 +1446,12 @@ html.ios-map-discovery.desktop-map-discovery .ios-map-chip-strip > [aria-disable
 }
 
 
-/* Android X can report different layout and visible viewport heights. Anchor
+/* Android browsers can report different layout and visible viewport heights. Anchor
    the navigation to the same measured container as the map and cards. */
-html.android-twitter-browser.mobile-web-map.ios-map-active:not(.ios-large-map) .app-container {
+html.android-web-browser.mobile-web-map.ios-map-active:not(.ios-large-map) .app-container {
   position:relative;
 }
-html.android-twitter-browser.mobile-web-map.ios-map-active:not(.ios-large-map) .app-container > .bottom-nav {
+html.android-web-browser.mobile-web-map.ios-map-active:not(.ios-large-map) .app-container > .bottom-nav {
   position:absolute;
 }
 

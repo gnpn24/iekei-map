@@ -7898,9 +7898,8 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
     // standaloneモードでdvhがずれて下部ナビが隠れる問題を防ぐため、
     // window.innerHeightを実測して --app-height に反映する。
     (function setupAppHeight() {
-      const isAndroidTwitter = /Android/i.test(navigator.userAgent) &&
-        /Twitter/i.test(navigator.userAgent) && !window.AndroidNative;
-      if (isAndroidTwitter) document.documentElement.classList.add('android-twitter-browser');
+      const isAndroidWeb = /Android/i.test(navigator.userAgent) && !window.AndroidNative;
+      if (isAndroidWeb) document.documentElement.classList.add('android-web-browser');
       let stableAppHeight = window.innerHeight;
 
       function isTextInputFocused() {
@@ -7918,13 +7917,13 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
         if (!force && (mapSearchOpen || isTextInputFocused())) return;
 
         const visibleHeight = window.visualViewport?.height;
-        const measuredHeight = isAndroidTwitter && visibleHeight > 0
+        const measuredHeight = isAndroidWeb && visibleHeight > 0
           ? Math.floor(Math.min(window.innerHeight, visibleHeight)) : window.innerHeight;
         if (!Number.isFinite(measuredHeight) || measuredHeight <= 0) return;
         const heightChanged = measuredHeight !== stableAppHeight;
         stableAppHeight = measuredHeight;
         document.documentElement.style.setProperty('--app-height', stableAppHeight + 'px');
-        if (heightChanged && isAndroidTwitter) {
+        if (heightChanged && isAndroidWeb) {
           requestAnimationFrame(() => window.restoreVisibleMapCamera?.());
         }
       }
@@ -25971,7 +25970,7 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
       document.documentElement.classList.toggle('mobile-web-map', tabletOrPhone);
       const style = document.createElement('link');
       style.rel = 'stylesheet';
-      style.href = 'ios-map-discovery.css?v=20261225-app-store-badge';
+      style.href = 'ios-map-discovery.css?v=20261225-android-web-viewport';
       document.head.append(style);
     }
   </script>
@@ -26020,7 +26019,7 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
 <script>
   if (window.WEB_MAP_DISCOVERY) {
     const layout = document.createElement('script');
-    layout.src = 'ios-map-discovery.js?v=20261225-app-store-badge';
+    layout.src = 'ios-map-discovery.js?v=20261225-android-web-viewport';
     document.body.append(layout);
   }
 </script>

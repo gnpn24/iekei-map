@@ -282,7 +282,7 @@
     const storePrompt = inMobileTwitter ? $('#play-store-prompt') : null;
     if (storePrompt) {
       const storeLink = storePrompt.querySelector('a');
-      const android = document.documentElement.classList.contains('android-twitter-browser');
+      const android = document.documentElement.classList.contains('android-web-browser');
       const storeName = android ? 'Google Play' : 'App Store';
       const title = storePrompt.querySelector('.play-store-prompt-title');
       if (android) {
