@@ -284,17 +284,13 @@
       const storeLink = storePrompt.querySelector('a');
       const android = document.documentElement.classList.contains('android-web-browser');
       const storeName = android ? 'Google Play' : 'App Store';
-      const title = storePrompt.querySelector('.play-store-prompt-title');
-      if (android) {
-        title.textContent = 'アプリで使う';
-        storeLink.textContent = storeName + 'で見る';
-      } else {
+      if (!android) {
         const appId = $('meta[name="apple-itunes-app"]').content.match(/app-id=(\d+)/)[1];
         storeLink.href = 'https://apps.apple.com/jp/app/id' + appId;
         const badge = storeLink.querySelector('img');
         badge.src = 'https://tools.applemediaservices.com/api/badges/download-on-the-app-store/black/ja-jp?size=250x83';
         badge.alt = 'App Storeからダウンロード';
-        title.textContent = 'App Store版があります';
+        storePrompt.querySelector('.play-store-prompt-title').textContent = 'App Store版があります';
         storePrompt.classList.add('is-app-store');
       }
       storePrompt.classList.add('ios-map-store-prompt');

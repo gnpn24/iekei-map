@@ -1461,27 +1461,17 @@ html.ios-map-discovery .ios-map-store-prompt {
   pointer-events:auto;
   margin:8px 0 0;
   max-width:none;
-  min-height:44px;
-  padding:0 4px 0 12px;
+  min-height:60px;
+  padding:8px 4px 8px 12px;
   border-radius:14px;
   background:var(--ui-paper, #fff);
   box-shadow:0 2px 9px #102b1714;
 }
-.ios-map-store-prompt .play-store-prompt-note { display:none; }
 .ios-map-store-prompt > a {
   display:flex;
   align-items:center;
   min-height:44px;
-  color:var(--tab-accent, #a83a30);
-  font-size:13px;
-  font-weight:700;
-  white-space:nowrap;
 }
 .ios-map-store-prompt .play-store-prompt-close { width:44px; height:44px; }
-html.ios-map-discovery .ios-map-store-prompt.is-app-store {
-  min-height:60px;
-  padding-block:8px;
-}
-.ios-map-store-prompt.is-app-store .play-store-prompt-note { display:block; }
 .ios-map-store-prompt.is-app-store .play-store-prompt-badge { width:auto; height:40px; }
 html.ios-map-discovery.ios-map-interacting .ios-map-store-prompt { visibility:hidden; pointer-events:none; }
