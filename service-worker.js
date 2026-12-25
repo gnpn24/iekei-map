@@ -1,10 +1,14 @@
-const CACHE_NAME = 'iekei-ramen-map-v4.3.1-startup-fix';
+const CACHE_NAME = 'iekei-ramen-map-v4.3.3';
+// APP_SHELL のクエリは index.html が実際に読み込むものと一致させること。
 const APP_SHELL = [
   '/',
   '/manifest.json',
   '/shops-bootstrap.bin',
-  '/map-discovery-v2.css?v=4.3.1',
-  '/map-discovery-v2.js?v=4.3.1'
+  '/map-discovery-v2.css?v=20261206-shared-map',
+  '/map-discovery-v2.js?v=20261210-list-entry',
+  '/ios-map-discovery.css?v=20261211-web-map-credit',
+  '/ios-map-discovery.js?v=20261211-mobile-web-map-restored',
+  '/photo-navigation.js?v=20261201-mode-guide'
 ];
 
 self.addEventListener('install', event => {
@@ -34,23 +38,23 @@ self.addEventListener('fetch', event => {
   // 地図タイルと外部APIはブラウザ本来の通信に任せる。
   if (url.origin !== self.location.origin) return;
 
-  // HTMLは常にネットワークを優先し、オフライン時だけ保存済み画面を使う。
-  if (event.request.mode === 'navigate') {
+  // HTML・JS・CSSは常にネットワークを優先し、オフライン時だけ保存済みを使う。
+  // 古いJS/CSSと新しいHTMLが混ざるのを防ぐ。
+  if (event.request.mode === 'navigate' || /\.(?:js|css)$/.test(url.pathname)) {
     event.respondWith(
       fetch(event.request)
         .then(response => {
           if (response.ok) {
             const copy = response.clone();
-            caches.open(CACHE_NAME).then(cache => cache.put('/', copy));
+            caches.open(CACHE_NAME).then(cache => cache.put(event.request.mode === 'navigate' ? '/' : event.request, copy));
           }
           return response;
         })
-        .catch(() => caches.match('/'))
+        .catch(() => caches.match(event.request.mode === 'navigate' ? '/' : event.request))
     );
     return;
   }
 
-  // バージョン付きJS/CSSなどはキャッシュを利用する。
   event.respondWith(
     caches.match(event.request).then(cached => cached || fetch(event.request))
   );
