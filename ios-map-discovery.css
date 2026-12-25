@@ -14,7 +14,7 @@ html.ios-map-discovery.ios-map-wide .ios-map-shop-list { height:calc(100% - 48px
 html.ios-map-discovery.ios-map-wide #map-a-root:has([data-ios-snap="full"]) #map-a-location-trigger { visibility:visible; bottom:var(--ios-map-bottom-clearance); }
 html.ios-map-active .app-container > .header { display:none!important; }
 html.ios-map-discovery .header-buttons:empty { display:none; }
-html.ios-map-discovery { --ios-map-bottom-clearance:calc(64px + max(12px, env(safe-area-inset-bottom, 0px)) + 26px); }
+html.ios-map-discovery { --ios-map-controls-top-inset:env(safe-area-inset-top, 0px); --ios-map-bottom-clearance:calc(64px + max(12px, env(safe-area-inset-bottom, 0px)) + 26px); }
 html.ios-native.ios-map-discovery:is(.ios-map-active, .ios-large-map):not(.ios-map-side-tabs) {
   --ios-map-nav-bottom: max(27px, env(safe-area-inset-bottom, 0px));
   --ios-map-bottom-clearance: calc(64px + var(--ios-map-nav-bottom) + 8px);
@@ -27,7 +27,11 @@ html.ios-map-discovery #map-a-root { --map-a-card-width:min(340px, calc(100vw - 
 html.ios-map-discovery .map-a-adjust-panel { padding-top:env(safe-area-inset-top,0px); padding-bottom:env(safe-area-inset-bottom,0px); }
 html.ios-map-discovery .map-a-adjust-footer { bottom:env(safe-area-inset-bottom,0px); min-height:68px; padding:10px 12px; }
 html.ios-map-discovery.ios-map-adjust-open .bottom-nav { visibility:hidden!important; pointer-events:none!important; }
-html.ios-map-discovery .ios-map-top-controls { position:absolute; z-index:9; top:calc(env(safe-area-inset-top, 0px) + 10px); left:14px; right:14px; pointer-events:auto; }
+/* The iPhone X browser already places the WebView below its top chrome. */
+html.ios-twitter-browser.ios-map-discovery:not(.ios-large-map) {
+  --ios-map-controls-top-inset:0px;
+}
+html.ios-map-discovery .ios-map-top-controls { position:absolute; z-index:9; top:calc(var(--ios-map-controls-top-inset) + 10px); left:14px; right:14px; pointer-events:auto; }
 html.ios-map-discovery .ios-map-searchbar { height:48px; padding:2px 6px; display:flex; align-items:center; gap:6px; border-radius:26px; background:#fff; box-shadow:0 3px 18px #14271b22; color:#292d2a; }
 html.ios-map-discovery .ios-map-mode-toggle { position:relative; width:44px; height:44px; flex:0 0 44px; padding:0; border:0; border-radius:14px; overflow:hidden; background:transparent; }
 html.ios-map-discovery .ios-map-mode-toggle img { display:block; width:100%; height:100%; object-fit:cover; pointer-events:none; }
@@ -110,7 +114,7 @@ html.ios-map-discovery .ios-map-peek-detail:not(:has(.ios-map-peek-hours.is-wrap
 }
 
 
-html.ios-map-discovery .map-a-layer-control { top:calc(env(safe-area-inset-top, 0px) + 132px); right:14px; }
+html.ios-map-discovery .map-a-layer-control { top:calc(var(--ios-map-controls-top-inset) + 132px); right:14px; }
 html.ios-map-discovery .map-a-layer-trigger { width:44px; height:44px; padding:12px; border:0; border-radius:50%; background:#fff; box-shadow:0 2px 12px #102b1724; }
 html.ios-map-discovery .map-a-layer-panel { top:52px; }
 html.ios-map-discovery #map-a-location-trigger { position:absolute; z-index:7; right:14px; bottom:calc(var(--ios-map-bottom-clearance) + var(--ios-map-sheet-height) + 15px); width:44px; height:44px; min-height:44px; border:0; border-radius:50%; background:#fff; color:#2869c6; box-shadow:0 2px 12px #102b1724; transition:bottom .25s ease; pointer-events:auto; }
@@ -297,7 +301,7 @@ html.ios-map-interacting .map-a-card-region, html.ios-map-interacting .map-a-lay
 /* The compact rail explicitly restores visibility, so hide it directly too. */
 html.ios-map-discovery.ios-map-interacting .map-a-card-rail { visibility:hidden; pointer-events:none; }
 html.ios-map-interacting .ios-map-chips, html.ios-map-interacting .ios-map-tools { display:none; }
-html.ios-map-interacting .map-a-layer-control { top:calc(env(safe-area-inset-top, 0px) + 80px); }
+html.ios-map-interacting .map-a-layer-control { top:calc(var(--ios-map-controls-top-inset) + 80px); }
 html.ios-map-interacting .ios-map-nav-tabs, html.ios-map-interacting .bottom-nav .nearby-btn { background-color:rgba(255,255,255,.22); }
 html.ios-map-interacting .bottom-nav .nearby-btn.is-now-active { background:rgba(255,236,228,.2)!important; }
 html.ios-native-glass.ios-map-interacting .bottom-nav .nearby-btn.is-now-active { background:rgba(225,74,57,.05)!important; }
@@ -351,7 +355,7 @@ html.ios-map-discovery .ios-map-lineage-dot { flex:0 0 8px; width:8px; height:8p
 html.ios-map-discovery .ios-map-lineage-chip.is-active { border-color:var(--lineage-color); background:color-mix(in srgb,var(--lineage-color) 14%,white); box-shadow:inset 0 0 0 1px var(--lineage-color); color:#232a25; }
 html.ios-map-discovery .ios-map-tools { display:flex; justify-content:flex-end; margin-top:5px; height:44px; pointer-events:none; }
 html.ios-map-discovery .ios-map-tools #map-a-adjust-trigger { display:grid; place-items:center; height:44px; width:44px; margin:0; border:0; border-radius:50%; padding:12px; background:#fff; box-shadow:0 2px 12px #102b1724; pointer-events:auto; }
-html.ios-map-discovery .map-a-layer-control { top:calc(env(safe-area-inset-top,0px) + 166px); }
+html.ios-map-discovery .map-a-layer-control { top:calc(var(--ios-map-controls-top-inset) + 166px); }
 html.ios-map-interacting .ios-map-top-controls { pointer-events:none; }
 html.ios-map-interacting .ios-map-searchbar { pointer-events:auto; }
 html.ios-map-discovery .header-buttons .header-btn { display:grid; place-items:center; flex:0 0 36px; width:36px; height:36px; min-width:36px; padding:7px; }
@@ -377,11 +381,11 @@ html.ios-map-discovery .ios-map-lineage-all.is-active { border-color:#526457; ba
     position:absolute; top:52px; right:0; width:44px; margin-top:0;
   }
   html.ios-map-discovery .map-a-layer-control {
-    top:calc(env(safe-area-inset-top, 0px) + 62px);
+    top:calc(var(--ios-map-controls-top-inset) + 62px);
     right:calc(max(14px, env(safe-area-inset-right, 0px)) + 52px);
   }
   html.ios-map-discovery #map-a-location-trigger {
-    top:calc(env(safe-area-inset-top, 0px) + 62px); bottom:auto;
+    top:calc(var(--ios-map-controls-top-inset) + 62px); bottom:auto;
     right:calc(max(14px, env(safe-area-inset-right, 0px)) + 104px);
   }
 }
@@ -395,11 +399,11 @@ html.ios-map-discovery #map-announcement-banner.is-expanded {
   max-height:160px; overflow:auto; overscroll-behavior:contain;
 }
 html.ios-map-discovery .map-a-layer-control {
-  top:calc(env(safe-area-inset-top,0px) + 166px + var(--ios-map-announcement-height,0px));
+  top:calc(var(--ios-map-controls-top-inset) + 166px + var(--ios-map-announcement-height,0px));
 }
 html.ios-map-interacting #map-announcement-banner { visibility:hidden; pointer-events:none; }
 @media (max-height:570px) and (orientation:landscape) {
-  html.ios-map-discovery .map-a-layer-control { top:calc(env(safe-area-inset-top,0px) + 62px); }
+  html.ios-map-discovery .map-a-layer-control { top:calc(var(--ios-map-controls-top-inset) + 62px); }
 }
 /* Shared Now surface on every destination, including native-map screens. */
 html.ios-map-discovery .bottom-nav #btn-nearby-center {
@@ -468,7 +472,7 @@ html.ios-map-discovery .ios-map-search-actions .header-btn svg { width:20px; hei
 
 /* Search uses the same safe-area offset and 48px row as the map bar. */
 html.ios-map-discovery .map-a-search-top {
-  padding:calc(env(safe-area-inset-top,0px) + 10px) 14px 0;
+  padding:calc(var(--ios-map-controls-top-inset) + 10px) 14px 0;
 }
 html.ios-map-discovery .map-a-search-row { min-height:48px; height:48px; }
 html.ios-map-discovery .map-a-search-field-wrap { height:48px; }
@@ -859,7 +863,7 @@ html.ios-map-discovery.ios-large-map .ios-map-tools {
   margin: 0;
 }
 html.ios-map-discovery.ios-large-map .map-a-layer-control {
-  top: calc(max(112px, env(safe-area-inset-top, 0px) + 104px) + 56px);
+  top: calc(max(112px, var(--ios-map-controls-top-inset) + 104px) + 56px);
   right: var(--duo-rail-right);
 }
 html.ios-map-discovery.ios-large-map .map-a-layer-panel {
@@ -1441,65 +1445,6 @@ html.ios-map-discovery.desktop-map-discovery .ios-map-chip-strip > [aria-disable
   cursor: default;
 }
 
-
-html.ios-map-discovery .ios-map-compact-actions {
-  position:relative;
-  flex:0 0 44px;
-}
-.ios-map-compact-actions > summary {
-  position:relative;
-  display:grid;
-  place-items:center;
-  width:44px;
-  height:44px;
-  border-radius:50%;
-  list-style:none;
-  cursor:pointer;
-  color:var(--tab-accent, #a83a30);
-  font-size:23px;
-  line-height:1;
-}
-.ios-map-compact-actions > summary::-webkit-details-marker { display:none; }
-.ios-map-compact-actions:has(.has-unread) > summary::after {
-  position:absolute;
-  top:7px;
-  right:7px;
-  width:7px;
-  height:7px;
-  border-radius:50%;
-  background:#d92745;
-  content:'';
-}
-html.ios-map-discovery .ios-map-compact-actions .ios-map-search-actions {
-  position:absolute;
-  z-index:1;
-  top:calc(100% + 6px);
-  right:0;
-  display:grid;
-  width:max-content;
-  padding:4px;
-  border:1px solid var(--ui-rule, #e5ded5);
-  border-radius:14px;
-  background:var(--tab-paper, var(--ui-paper, #fff));
-  box-shadow:0 5px 18px #0003;
-}
-html.ios-map-discovery .ios-map-compact-actions .header-btn {
-  display:flex;
-  gap:8px;
-  width:100%;
-  padding-inline:12px;
-}
-.ios-map-compact-actions .header-btn::before {
-  content:attr(aria-label);
-  order:1;
-  color:var(--tab-ink, var(--ui-ink, #222));
-  font-size:14px;
-  white-space:nowrap;
-}
-.ios-map-compact-actions .header-btn.has-unread::after {
-  right:auto;
-  left:25px;
-}
 
 /* Android X can report different layout and visible viewport heights. Anchor
    the navigation to the same measured container as the map and cards. */

@@ -139,29 +139,6 @@
       return { button, restore };
     }).filter(Boolean);
     searchbar.append($('#map-a-search-trigger'), actions);
-    let actionsMenu;
-    if (web && document.documentElement.matches('.mobile-web-map.twitter-browser') && headerActions.length) {
-      actionsMenu = document.createElement('details');
-      actionsMenu.className = 'ios-map-compact-actions';
-      const toggle = document.createElement('summary');
-      toggle.setAttribute('aria-label', '地図の操作');
-      toggle.textContent = '⋯';
-      actionsMenu.append(toggle, actions);
-      searchbar.append(actionsMenu);
-      actions.addEventListener('click', event => {
-        if (event.target.closest('button')) actionsMenu.open = false;
-      });
-      document.addEventListener('pointerdown', event => {
-        if (actionsMenu.open && !actionsMenu.contains(event.target)) actionsMenu.open = false;
-      });
-      actionsMenu.addEventListener('keydown', event => {
-        if (event.key === 'Escape' && actionsMenu.open) {
-          event.stopPropagation();
-          actionsMenu.open = false;
-          toggle.focus();
-        }
-      });
-    }
     if (!modeButton) {
       const brand = document.createElement('span');
       brand.className = 'ios-map-mode-toggle';
@@ -199,7 +176,6 @@
           if (originalMode.label === null) modeButton.removeAttribute('aria-label');
           else modeButton.setAttribute('aria-label', originalMode.label);
         }
-        if (actionsMenu) actionsMenu.open = false;
         headerActions.forEach(({restore}) => restore());
       }
     }
@@ -299,7 +275,11 @@
     tools.className = 'ios-map-tools';
     tools.append($('#map-a-adjust-trigger'));
     topControls.append(searchbar, chips);
-    const storePrompt = actionsMenu && $('#play-store-prompt');
+    const inMobileTwitter = web && document.documentElement.matches('.mobile-web-map.twitter-browser');
+    if (inMobileTwitter && /iPhone|iPad|iPod/i.test(navigator.userAgent)) {
+      document.documentElement.classList.add('ios-twitter-browser');
+    }
+    const storePrompt = inMobileTwitter ? $('#play-store-prompt') : null;
     if (storePrompt) {
       const storeLink = storePrompt.querySelector('a');
       const android = document.documentElement.classList.contains('android-twitter-browser');
