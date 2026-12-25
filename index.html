@@ -7896,6 +7896,9 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
     // standaloneモードでdvhがずれて下部ナビが隠れる問題を防ぐため、
     // window.innerHeightを実測して --app-height に反映する。
     (function setupAppHeight() {
+      const isAndroidTwitter = /Android/i.test(navigator.userAgent) &&
+        /Twitter/i.test(navigator.userAgent) && !window.AndroidNative;
+      if (isAndroidTwitter) document.documentElement.classList.add('android-twitter-browser');
       let stableAppHeight = window.innerHeight;
 
       function isTextInputFocused() {
@@ -7912,10 +7915,16 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
         const mapSearchOpen = document.querySelector('.map-view.drawer-search-open') || document.body.classList.contains('map-a-search-open');
         if (!force && (mapSearchOpen || isTextInputFocused())) return;
 
-        const measuredHeight = window.innerHeight;
+        const visibleHeight = window.visualViewport?.height;
+        const measuredHeight = isAndroidTwitter && visibleHeight > 0
+          ? Math.floor(Math.min(window.innerHeight, visibleHeight)) : window.innerHeight;
         if (!Number.isFinite(measuredHeight) || measuredHeight <= 0) return;
+        const heightChanged = measuredHeight !== stableAppHeight;
         stableAppHeight = measuredHeight;
         document.documentElement.style.setProperty('--app-height', stableAppHeight + 'px');
+        if (heightChanged && isAndroidTwitter) {
+          requestAnimationFrame(() => window.restoreVisibleMapCamera?.());
+        }
       }
       function applyBottomNavHeight() {
         const bottomNav = document.querySelector('.bottom-nav');
@@ -8064,7 +8073,7 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
     }
 
     function showPlayStorePromptIfEligible() {
-      if (!isAndroidBrowser()) return;
+      if (!isAndroidBrowser() || document.documentElement.classList.contains('android-twitter-browser')) return;
       try {
         if (Number(localStorage.getItem(PLAY_STORE_PROMPT_DISMISSED_UNTIL_KEY) || 0) > Date.now()) return;
       } catch (_) {}
@@ -25960,7 +25969,7 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
       document.documentElement.classList.toggle('mobile-web-map', tabletOrPhone);
       const style = document.createElement('link');
       style.rel = 'stylesheet';
-      style.href = 'ios-map-discovery.css?v=20261211-web-map-credit';
+      style.href = 'ios-map-discovery.css?v=20261225-x-search';
       document.head.append(style);
     }
   </script>
@@ -26009,7 +26018,7 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
 <script>
   if (window.WEB_MAP_DISCOVERY) {
     const layout = document.createElement('script');
-    layout.src = 'ios-map-discovery.js?v=20261211-mobile-web-map-restored';
+    layout.src = 'ios-map-discovery.js?v=20261225-x-search';
     document.body.append(layout);
   }
 </script>

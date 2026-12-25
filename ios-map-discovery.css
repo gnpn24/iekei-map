@@ -1440,3 +1440,72 @@ html.ios-map-discovery.desktop-map-discovery .ios-map-chip-strip > [aria-disable
   opacity: .45;
   cursor: default;
 }
+
+
+html.ios-map-discovery .ios-map-compact-actions {
+  position:relative;
+  flex:0 0 44px;
+}
+.ios-map-compact-actions > summary {
+  position:relative;
+  display:grid;
+  place-items:center;
+  width:44px;
+  height:44px;
+  border-radius:50%;
+  list-style:none;
+  cursor:pointer;
+  color:var(--tab-accent, #a83a30);
+  font-size:23px;
+  line-height:1;
+}
+.ios-map-compact-actions > summary::-webkit-details-marker { display:none; }
+.ios-map-compact-actions:has(.has-unread) > summary::after {
+  position:absolute;
+  top:7px;
+  right:7px;
+  width:7px;
+  height:7px;
+  border-radius:50%;
+  background:#d92745;
+  content:'';
+}
+html.ios-map-discovery .ios-map-compact-actions .ios-map-search-actions {
+  position:absolute;
+  z-index:1;
+  top:calc(100% + 6px);
+  right:0;
+  display:grid;
+  width:max-content;
+  padding:4px;
+  border:1px solid var(--ui-rule, #e5ded5);
+  border-radius:14px;
+  background:var(--tab-paper, var(--ui-paper, #fff));
+  box-shadow:0 5px 18px #0003;
+}
+html.ios-map-discovery .ios-map-compact-actions .header-btn {
+  display:flex;
+  gap:8px;
+  width:100%;
+  padding-inline:12px;
+}
+.ios-map-compact-actions .header-btn::before {
+  content:attr(aria-label);
+  order:1;
+  color:var(--tab-ink, var(--ui-ink, #222));
+  font-size:14px;
+  white-space:nowrap;
+}
+.ios-map-compact-actions .header-btn.has-unread::after {
+  right:auto;
+  left:25px;
+}
+
+/* Android X can report different layout and visible viewport heights. Anchor
+   the navigation to the same measured container as the map and cards. */
+html.android-twitter-browser.mobile-web-map.ios-map-active:not(.ios-large-map) .app-container {
+  position:relative;
+}
+html.android-twitter-browser.mobile-web-map.ios-map-active:not(.ios-large-map) .app-container > .bottom-nav {
+  position:absolute;
+}
