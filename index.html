@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <script>
     // ネイティブアプリではOS側の起動画面だけを使い、Web側との二重表示を防ぐ。
-    if (!window.AndroidNative && window.webkit?.messageHandlers) {
+    if (!window.AndroidNative && window.webkit?.messageHandlers?.saveVisits) {
       document.documentElement.classList.add('ios-native');
     }
     // Android WebViewのJavaScriptInterfaceを、既存のiOSメッセージ形式へ合わせる。
