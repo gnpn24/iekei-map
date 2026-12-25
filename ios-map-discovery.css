@@ -171,7 +171,7 @@ html.ios-native #map .leaflet-control-attribution { display:none; }
 
 html.mobile-web-map.ios-map-discovery.ios-map-active:not(.ios-large-map) {
   --mobile-web-tab-bottom: var(--ios-map-nav-bottom, max(12px, env(safe-area-inset-bottom, 0px)));
-  --mobile-web-nav-reserve: max(calc(64px + var(--mobile-web-tab-bottom)), var(--mobile-web-measured-nav-reserve, 0px));
+  --mobile-web-nav-reserve: calc(64px + var(--mobile-web-tab-bottom));
   --ios-map-bottom-clearance: calc(var(--mobile-web-nav-reserve) + 4px);
 }
 html.mobile-web-map.ios-map-discovery.ios-map-active:not(.ios-large-map) #map-a-root:has(.map-a-card-region:is([data-ios-snap="card"], [data-ios-snap="peek"])) {
@@ -1447,13 +1447,15 @@ html.ios-map-discovery.desktop-map-discovery .ios-map-chip-strip > [aria-disable
 }
 
 
-/* Android browsers can report different layout and visible viewport heights. Anchor
-   the navigation to the same measured container as the map and cards. */
-html.android-web-browser.mobile-web-map.ios-map-active:not(.ios-large-map) .app-container {
-  position:relative;
+/* Android's map container can resize separately from the browser viewport.
+   The dock and card use the same fixed viewport edge. */
+html.android-web-browser.mobile-web-map.ios-map-active:not(.ios-large-map) .map-a-card-region {
+  position:fixed;
 }
-html.android-web-browser.mobile-web-map.ios-map-active:not(.ios-large-map) .app-container > .bottom-nav {
-  position:absolute;
+@media (orientation:portrait) {
+  html.android-web-browser.mobile-web-map.ios-map-active:not(.ios-large-map) #map-a-location-trigger {
+    position:fixed;
+  }
 }
 
 html.ios-map-discovery .ios-map-store-prompt {
