@@ -1509,3 +1509,27 @@ html.android-twitter-browser.mobile-web-map.ios-map-active:not(.ios-large-map) .
 html.android-twitter-browser.mobile-web-map.ios-map-active:not(.ios-large-map) .app-container > .bottom-nav {
   position:absolute;
 }
+
+html.ios-map-discovery .ios-map-store-prompt {
+  position:static;
+  pointer-events:auto;
+  margin:8px 0 0;
+  max-width:none;
+  min-height:44px;
+  padding:0 4px 0 12px;
+  border-radius:14px;
+  background:var(--ui-paper, #fff);
+  box-shadow:0 2px 9px #102b1714;
+}
+.ios-map-store-prompt .play-store-prompt-note { display:none; }
+.ios-map-store-prompt > a {
+  display:flex;
+  align-items:center;
+  min-height:44px;
+  color:var(--tab-accent, #a83a30);
+  font-size:13px;
+  font-weight:700;
+  white-space:nowrap;
+}
+.ios-map-store-prompt .play-store-prompt-close { width:44px; height:44px; }
+html.ios-map-discovery.ios-map-interacting .ios-map-store-prompt { visibility:hidden; pointer-events:none; }

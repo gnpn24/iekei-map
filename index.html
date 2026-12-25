@@ -8074,13 +8074,13 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
       try { localStorage.setItem(PLAY_STORE_PROMPT_DISMISSED_UNTIL_KEY, String(Date.now() + PLAY_STORE_PROMPT_DISMISS_MS)); } catch (_) {}
     }
 
-    function showPlayStorePromptIfEligible() {
-      if (!isAndroidBrowser() || document.documentElement.classList.contains('android-twitter-browser')) return;
+    function showStorePromptIfEligible(inlinePrompt = null) {
+      if (!inlinePrompt && (!isAndroidBrowser() || isTwitterBrowser)) return;
       try {
         if (Number(localStorage.getItem(PLAY_STORE_PROMPT_DISMISSED_UNTIL_KEY) || 0) > Date.now()) return;
       } catch (_) {}
-      const prompt = document.getElementById('play-store-prompt');
-      const header = document.querySelector('.app-container > .header');
+      const prompt = inlinePrompt || document.getElementById('play-store-prompt');
+      const header = inlinePrompt ? null : document.querySelector('.app-container > .header');
       if (header) {
         prompt?.style.setProperty('--play-store-prompt-top', `${Math.round(header.getBoundingClientRect().bottom + 10)}px`);
       }
@@ -8088,7 +8088,7 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
     }
 
     window.dismissPlayStorePrompt = dismissPlayStorePrompt;
-    setTimeout(showPlayStorePromptIfEligible, 1200);
+    setTimeout(showStorePromptIfEligible, 1200);
     let resolveLocalVisitsReady;
     let localVisitsReadyResolved = !isNativeApp;
     const localVisitsReady = new Promise(resolve => {
@@ -25971,7 +25971,7 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
       document.documentElement.classList.toggle('mobile-web-map', tabletOrPhone);
       const style = document.createElement('link');
       style.rel = 'stylesheet';
-      style.href = 'ios-map-discovery.css?v=20261225-web-light';
+      style.href = 'ios-map-discovery.css?v=20261225-x-store';
       document.head.append(style);
     }
   </script>
@@ -26020,7 +26020,7 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
 <script>
   if (window.WEB_MAP_DISCOVERY) {
     const layout = document.createElement('script');
-    layout.src = 'ios-map-discovery.js?v=20261225-x-search';
+    layout.src = 'ios-map-discovery.js?v=20261225-x-store';
     document.body.append(layout);
   }
 </script>

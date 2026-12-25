@@ -299,14 +299,36 @@
     tools.className = 'ios-map-tools';
     tools.append($('#map-a-adjust-trigger'));
     topControls.append(searchbar, chips);
-    // Keep announcements in the safe-area-aware control flow, below the filters.
+    const storePrompt = actionsMenu && $('#play-store-prompt');
+    if (storePrompt) {
+      const storeLink = storePrompt.querySelector('a');
+      const android = document.documentElement.classList.contains('android-twitter-browser');
+      const storeName = android ? 'Google Play' : 'App Store';
+      if (!android) {
+        const appId = $('meta[name="apple-itunes-app"]').content.match(/app-id=(\d+)/)[1];
+        storeLink.href = 'https://apps.apple.com/jp/app/id' + appId;
+      }
+      storePrompt.classList.add('ios-map-store-prompt');
+      storePrompt.setAttribute('aria-label', 'アプリ版のご案内');
+      storePrompt.querySelector('.play-store-prompt-title').textContent = 'アプリで使う';
+      storeLink.textContent = storeName + 'で見る';
+      storeLink.setAttribute('aria-label', storeName + 'でアプリ版を見る');
+      storePrompt.querySelector('button').setAttribute('aria-label', 'アプリ版の案内を閉じる');
+      topControls.append(storePrompt);
+      showStorePromptIfEligible(storePrompt);
+    }
+    // Banners follow the filter row and leave room for the layer button.
     const announcement = $('#map-announcement-banner');
-    if (announcement) {
-      topControls.append(announcement);
-      new ResizeObserver(() => {
-        const extra = announcement.hidden ? 0 : announcement.getBoundingClientRect().height + 8;
-        document.documentElement.style.setProperty('--ios-map-announcement-height', extra + 'px');
-      }).observe(announcement);
+    if (announcement) topControls.append(announcement);
+    const banners = [storePrompt, announcement].filter(Boolean);
+    if (banners.length) {
+      const bannerObserver = new ResizeObserver(() => {
+        const height = banners.reduce((total, banner) => {
+          return total + (banner.hidden ? 0 : banner.getBoundingClientRect().height + 8);
+        }, 0);
+        document.documentElement.style.setProperty('--ios-map-announcement-height', height + 'px');
+      });
+      banners.forEach(banner => bannerObserver.observe(banner));
     }
     topControls.append(tools);
     const viewSwitch = document.createElement('div');
