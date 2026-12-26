@@ -106,10 +106,12 @@
     let lastMapActive;
     let lastNowPhase;
     const sizes = () => {
-      const fixedCard = getComputedStyle(sheet).position === 'fixed';
-      const h = fixedCard ? document.documentElement.clientHeight : root.clientHeight;
-      const top = topControls.getBoundingClientRect().bottom - root.getBoundingClientRect().top;
-      const bottom = parseFloat(getComputedStyle(sheet).bottom) || 0;
+      const docked = sheet.parentElement === bottomDock;
+      const h = root.clientHeight;
+      const rootTop = root.getBoundingClientRect().top;
+      const top = topControls.getBoundingClientRect().bottom - rootTop;
+      const bottom = docked ? Math.max(0, rootTop + h - navigation.getBoundingClientRect().top)
+        : parseFloat(getComputedStyle(sheet).bottom) || 0;
       const card = (parseFloat(getComputedStyle(root).getPropertyValue('--map-a-card-height')) || 118) + 16;
       return { peek: 72, card, full: Math.max(card, Math.min(500, h - top - bottom - (window.ANDROID_MAP_DISCOVERY ? 36 : 18))) };
     };
@@ -372,7 +374,8 @@
     new ResizeObserver(() => {
       document.dispatchEvent(new Event('ios-map-layout-change'));
     }).observe(topControls);
-    root.append($('#map-a-location-trigger'));
+    const locationButton = $('#map-a-location-trigger');
+    root.append(locationButton);
     dock.remove();
 
     const handle = makeButton('ios-map-sheet-handle', '店舗パネルを開閉。上下にドラッグもできます', '', () => {
@@ -518,6 +521,31 @@
     // Navigation stays together; the existing one-tap nearby action sits beside it.
     // Moving the original buttons retains their tab state and location handlers.
     const navigation = $('.bottom-nav');
+    // Android in-app browsers can use a standard Chrome user agent.
+    const useMobileDock = web && document.documentElement.matches('.mobile-web-map:is(.android-web-browser, .twitter-browser)');
+    const bottomDock = useMobileDock ? document.createElement('div') : null;
+    const restoreCardHome = bottomDock && rememberHome(sheet);
+    const restoreNavigationHome = bottomDock && rememberHome(navigation);
+    if (bottomDock) {
+      bottomDock.className = 'mobile-web-map-bottom';
+      bottomDock.hidden = true;
+      root.append(bottomDock);
+    }
+
+    function syncBottomDock(active) {
+      if (!bottomDock) return;
+      const docked = active && !usesLargeMapLayout();
+      if (docked === !bottomDock.hidden) return;
+      bottomDock.hidden = !docked;
+      if (docked) {
+        bottomDock.append(locationButton, sheet, navigation);
+      } else {
+        root.append(locationButton);
+        restoreCardHome();
+        restoreNavigationHome();
+      }
+      if (snap === 'full' && !drag) setSnap(snap);
+    }
     const tabs = document.createElement('div');
     tabs.className = 'ios-map-nav-tabs';
     tabs.setAttribute('role', 'navigation');
@@ -546,35 +574,10 @@
       document.dispatchEvent(new Event('ios-map-layout-change'));
     }).observe(navigation);
 
-    // Standard Android browsers retain the measured navigation clearance.
-    // X positions the card and tab bar against the same fixed edge instead.
-    if (web && document.documentElement.matches('.android-web-browser.mobile-web-map:not(.twitter-browser)')) {
-      let reserve = 0;
-      let frame = 0;
-      function scheduleNavReserve() {
-        if (frame) return;
-        frame = requestAnimationFrame(() => {
-          frame = 0;
-          const html = document.documentElement;
-          if (!html.matches('.ios-map-active:not(.ios-large-map)')) return;
-          const mapBounds = root.getBoundingClientRect();
-          const navBounds = navigation.getBoundingClientRect();
-          if (!mapBounds.height || !navBounds.height) return;
-          const measured = Math.max(0, Math.ceil(mapBounds.bottom - navBounds.top));
-          if (measured === reserve) return;
-          reserve = measured;
-          html.style.setProperty('--mobile-web-measured-nav-reserve', reserve + 'px');
-          if (snap === 'full' && !drag) setSnap(snap);
-        });
-      }
-      const resizeObserver = new ResizeObserver(scheduleNavReserve);
-      resizeObserver.observe(root);
-      resizeObserver.observe(navigation);
-      window.addEventListener('resize', scheduleNavReserve);
-      window.addEventListener('pageshow', scheduleNavReserve);
-      window.visualViewport?.addEventListener('resize', scheduleNavReserve);
-      window.visualViewport?.addEventListener('scroll', scheduleNavReserve);
-      document.addEventListener('ios-map-layout-change', scheduleNavReserve);
+    if (bottomDock) {
+      new ResizeObserver(() => {
+        if (!bottomDock.hidden && snap === 'full' && !drag) setSnap(snap);
+      }).observe(root);
     }
 
     function setSnap(next, { remember = false } = {}) {
@@ -886,6 +889,7 @@
       const active = mapTabActive && !document.body.classList.contains('shop-public-page-open') && document.documentElement.dataset.mapUi === 'a';
       document.documentElement.classList.toggle('ios-map-active', active);
       syncHeaderControls(active);
+      syncBottomDock(active);
       syncLineageChips();
       syncChipOverflow();
       if (lastMapActive !== active) {

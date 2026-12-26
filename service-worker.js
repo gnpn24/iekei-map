@@ -1,4 +1,4 @@
-const CACHE_NAME = 'iekei-ramen-map-x-layout-scope-v1';
+const CACHE_NAME = 'iekei-ramen-map-mobile-map-dock-v1';
 // APP_SHELL のクエリは index.html が実際に読み込むものと一致させること。
 const APP_SHELL = [
   '/',
@@ -6,8 +6,8 @@ const APP_SHELL = [
   '/shops-bootstrap.bin',
   '/map-discovery-v2.css?v=20261225-web-light',
   '/map-discovery-v2.js?v=20261210-list-entry',
-  '/ios-map-discovery.css?v=20261226-x-layout-scope',
-  '/ios-map-discovery.js?v=20261226-x-layout-scope',
+  '/ios-map-discovery.css?v=20261227-mobile-map-dock',
+  '/ios-map-discovery.js?v=20261227-mobile-map-dock',
   '/photo-navigation.js?v=20261201-mode-guide'
 ];
 
