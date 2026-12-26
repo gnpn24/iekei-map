@@ -16204,7 +16204,8 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
     
     
     // X(Twitter)ブラウザ検出
-    const isTwitterBrowser = /Twitter/i.test(navigator.userAgent);
+    const isTwitterBrowser = /Twitter/i.test(navigator.userAgent)
+      || (/Android/i.test(navigator.userAgent) && /^android-app:\/\/com\.twitter\.android(?:\/|$)/i.test(document.referrer));
     if (isTwitterBrowser) {
       console.log('🐦 Xブラウザを検出しました');
       document.documentElement.classList.add('twitter-browser');
@@ -26021,7 +26022,7 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
       document.documentElement.classList.toggle('mobile-web-map', tabletOrPhone);
       const style = document.createElement('link');
       style.rel = 'stylesheet';
-      style.href = 'ios-map-discovery.css?v=20261227-mobile-map-dock';
+      style.href = 'ios-map-discovery.css?v=20261227-x-map-chrome';
       document.head.append(style);
     }
   </script>
@@ -26070,7 +26071,7 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
 <script>
   if (window.WEB_MAP_DISCOVERY) {
     const layout = document.createElement('script');
-    layout.src = 'ios-map-discovery.js?v=20261227-mobile-map-dock';
+    layout.src = 'ios-map-discovery.js?v=20261227-x-map-chrome';
     document.body.append(layout);
   }
 </script>

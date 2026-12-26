@@ -521,9 +521,7 @@
     // Navigation stays together; the existing one-tap nearby action sits beside it.
     // Moving the original buttons retains their tab state and location handlers.
     const navigation = $('.bottom-nav');
-    // Android in-app browsers can use a standard Chrome user agent.
-    const useMobileDock = web && document.documentElement.matches('.mobile-web-map:is(.android-web-browser, .twitter-browser)');
-    const bottomDock = useMobileDock ? document.createElement('div') : null;
+    const bottomDock = inMobileTwitter ? document.createElement('div') : null;
     const restoreCardHome = bottomDock && rememberHome(sheet);
     const restoreNavigationHome = bottomDock && rememberHome(navigation);
     if (bottomDock) {
@@ -578,6 +576,35 @@
       new ResizeObserver(() => {
         if (!bottomDock.hidden && snap === 'full' && !drag) setSnap(snap);
       }).observe(root);
+    }
+
+    if (web && document.documentElement.matches('.android-web-browser.mobile-web-map:not(.twitter-browser)')) {
+      let reserve = 0;
+      let frame = 0;
+      function scheduleNavReserve() {
+        if (frame) return;
+        frame = requestAnimationFrame(() => {
+          frame = 0;
+          const html = document.documentElement;
+          if (!html.matches('.ios-map-active:not(.ios-large-map)')) return;
+          const mapBounds = root.getBoundingClientRect();
+          const navBounds = navigation.getBoundingClientRect();
+          if (!mapBounds.height || !navBounds.height) return;
+          const measured = Math.max(0, Math.ceil(mapBounds.bottom - navBounds.top));
+          if (measured === reserve) return;
+          reserve = measured;
+          html.style.setProperty('--mobile-web-measured-nav-reserve', reserve + 'px');
+          if (snap === 'full' && !drag) setSnap(snap);
+        });
+      }
+      const resizeObserver = new ResizeObserver(scheduleNavReserve);
+      resizeObserver.observe(root);
+      resizeObserver.observe(navigation);
+      window.addEventListener('resize', scheduleNavReserve);
+      window.addEventListener('pageshow', scheduleNavReserve);
+      window.visualViewport?.addEventListener('resize', scheduleNavReserve);
+      window.visualViewport?.addEventListener('scroll', scheduleNavReserve);
+      document.addEventListener('ios-map-layout-change', scheduleNavReserve);
     }
 
     function setSnap(next, { remember = false } = {}) {
