@@ -16,7 +16,7 @@
   <title>家系ラーメン店の年末年始営業時間 2026-2027（大晦日・元旦）｜家系ラーメンmap</title>
 <style>
 body{font-family:-apple-system,"Hiragino Sans",sans-serif;margin:8px 12px;color:#222}h1{font-size:17px;margin:4px 0 2px}
-.wrapbox{position:relative}.wrap{overflow:auto;max-height:80vh;border:1px solid #ddd;-webkit-overflow-scrolling:touch;transform:translateZ(0)}.fadeR{position:absolute;top:0;right:0;bottom:0;width:40px;pointer-events:none;transition:opacity .25s}.fadeR span{position:absolute;top:50%;right:5px;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;background:#c41e3a;color:#fff;font-size:19px;line-height:28px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.25)}table{border-collapse:separate;border-spacing:0;font-size:12px;white-space:nowrap}
+.wrapbox{position:relative}.wrap{overflow:auto;max-height:80vh;border:1px solid #ddd;-webkit-overflow-scrolling:touch;transform:translateZ(0);touch-action:pan-x pan-y}.fadeR{position:absolute;top:0;right:0;bottom:0;width:40px;pointer-events:none;transition:opacity .25s}.fadeR span{position:absolute;top:50%;right:5px;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;background:#c41e3a;color:#fff;font-size:19px;line-height:28px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.25)}table{border-collapse:separate;border-spacing:0;font-size:12px;white-space:nowrap}
 th,td{border-right:1px solid #ddd;border-bottom:1px solid #ddd;padding:5px 6px;line-height:1.5;text-align:center;background:#fff;box-sizing:border-box}
 th{background:#f5f0e6;position:sticky;top:0;z-index:3}
 th.c1,td.c1{position:sticky;left:0;z-index:2;width:180px;min-width:180px;max-width:180px;text-align:left;white-space:normal}
@@ -76,9 +76,60 @@ function run(){
  grps.forEach(function(g){var el=g.nextElementSibling,any=false;while(el&&el.classList.contains('shop')){if(el.style.display!=='none')any=true;el=el.nextElementSibling}g.style.display=any?'':'none'});
  hc.textContent=(v||fopen.checked)?('該当 '+n+' 店'):'';
 }
-document.getElementById('ftoggle').addEventListener('click',function(){var b=document.getElementById('fbar');b.style.display=b.style.display==='none'?'':'none'});q.addEventListener('input',run);fdate.addEventListener('change',function(){if(fdate.value!=='')fopen.checked=true;run();var di=parseInt(fdate.value,10),tw=document.getElementById('twrap'),th=document.querySelectorAll('table thead th')[di+3];if(th)tw.scrollLeft=Math.max(0,th.offsetLeft-200)});fopen.addEventListener('change',run);fregions.forEach(function(c){c.addEventListener('change',run)});
+document.getElementById('ftoggle').addEventListener('click',function(){var b=document.getElementById('fbar');b.style.display=b.style.display==='none'?'':'none'});q.addEventListener('input',run);fdate.addEventListener('change',function(){if(fdate.value!=='')fopen.checked=true;run();var di=parseInt(fdate.value,10),tw=document.getElementById('twrap'),th=tw.querySelectorAll('th')[di+3];if(th){
+  const nameHeader = th.parentElement.firstElementChild;
+  tw.scrollLeft += th.getBoundingClientRect().left - tw.getBoundingClientRect().left
+    - tw.clientLeft - nameHeader.getBoundingClientRect().width - 20;
+ }});fopen.addEventListener('change',run);fregions.forEach(function(c){c.addEventListener('change',run)});
 document.getElementById('qclear').addEventListener('click',function(){q.value='';run();q.focus()});
 var tw=document.getElementById('twrap'),fr=document.getElementById('fadeR');
+const table = tw.querySelector('table');
+let tableScale = 1;
+let pinch = null;
+
+function pinchPosition(touches) {
+  const [first, second] = touches;
+  const bounds = tw.getBoundingClientRect();
+  return {
+    distance: Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY),
+    x: (first.clientX + second.clientX) / 2 - bounds.left - tw.clientLeft,
+    y: (first.clientY + second.clientY) / 2 - bounds.top - tw.clientTop
+  };
+}
+
+tw.addEventListener('touchstart', function(event) {
+  if (event.touches.length !== 2 || !Array.from(event.touches).every(touch => tw.contains(touch.target))) return;
+  if (event.cancelable) event.preventDefault();
+
+  const position = pinchPosition(event.touches);
+  const nameWidth = table.querySelector('th.c1').getBoundingClientRect().width / tableScale;
+  pinch = {
+    distance: position.distance || 1,
+    scale: tableScale,
+    x: (tw.scrollLeft + position.x) / tableScale,
+    y: (tw.scrollTop + position.y) / tableScale,
+    // Leave room for the hours beside the fixed shop name on narrow screens.
+    maxScale: Math.max(1, Math.min(1.6, (tw.clientWidth - 64) / nameWidth))
+  };
+}, {passive: false});
+
+tw.addEventListener('touchmove', function(event) {
+  if (!pinch || event.touches.length !== 2) return;
+  if (event.cancelable) event.preventDefault();
+
+  const position = pinchPosition(event.touches);
+  tableScale = Math.max(0.55, Math.min(pinch.maxScale, pinch.scale * position.distance / pinch.distance));
+  table.style.zoom = tableScale;
+  tw.scrollLeft = pinch.x * tableScale - position.x;
+  tw.scrollTop = pinch.y * tableScale - position.y;
+}, {passive: false});
+
+function endPinch() {
+  pinch = null;
+}
+tw.addEventListener('touchend', endPinch, {passive: true});
+tw.addEventListener('touchcancel', endPinch, {passive: true});
+
 function fade(){fr.style.opacity=(tw.scrollLeft>24)?'0':'1'}
 tw.addEventListener('scroll',fade,{passive:true});window.addEventListener('resize',fade);fade();
 })();
