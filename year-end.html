@@ -18,14 +18,16 @@
 body{font-family:-apple-system,"Hiragino Sans",sans-serif;margin:8px 12px;color:#222}h1{font-size:17px;margin:4px 0 2px}
 .wrapbox{position:relative}.wrap{overflow:auto;max-height:80vh;border:1px solid #ddd;-webkit-overflow-scrolling:touch;transform:translateZ(0);touch-action:pan-x pan-y}.fadeR{position:absolute;top:0;right:0;bottom:0;width:40px;pointer-events:none;transition:opacity .25s}.fadeR span{position:absolute;top:50%;right:5px;transform:translateY(-50%);width:28px;height:28px;border-radius:50%;background:#c41e3a;color:#fff;font-size:19px;line-height:28px;text-align:center;box-shadow:0 1px 4px rgba(0,0,0,.25)}.table-tools[hidden]{display:none}
 .table-tools button{min-height:32px;padding:5px 9px;border:1px solid #bbb;border-radius:8px;background:#f5f0e6;color:#222;cursor:pointer}
-table{width:max-content;border-collapse:separate;border-spacing:0;font-size:12px;white-space:nowrap}
+table{--shop-column:calc(18 * var(--fixed-column-unit,10px));--detail-column:calc(11 * var(--fixed-column-unit,10px));width:max-content;border-collapse:separate;border-spacing:0;font-size:12px;white-space:nowrap}
 th,td{border-right:1px solid #ddd;border-bottom:1px solid #ddd;padding:5px 6px;line-height:1.5;text-align:center;background:#fff;box-sizing:border-box}
 th{background:#f5f0e6;position:sticky;top:0;z-index:3}
-th.c1,td.c1{position:sticky;left:0;z-index:2;width:180px;min-width:180px;max-width:180px;text-align:left;white-space:normal}
-th.c1{z-index:4}
-th.c2,td.c2,th.c3,td.c3{width:110px;min-width:110px;max-width:110px}
-th.c3,td.c3{text-align:left;white-space:normal;font-size:11px}
-th.c1,th.c2,th.c3{background:#f5f0e6}
+th.c1,td.c1,th.c2,td.c2,th.c3,td.c3{position:sticky;z-index:2;white-space:normal;overflow-wrap:anywhere}
+th.c1,td.c1{left:0;width:var(--shop-column);min-width:var(--shop-column);max-width:var(--shop-column);text-align:left}
+th.c2,td.c2,th.c3,td.c3{width:var(--detail-column);min-width:var(--detail-column);max-width:var(--detail-column)}
+th.c2,td.c2{left:var(--shop-column)}
+th.c3,td.c3{left:calc(var(--shop-column) + var(--detail-column));font-size:11px}
+th.c1,th.c2,th.c3{z-index:4;background:#f5f0e6}
+td.c2 .badge{box-sizing:border-box;max-width:100%;padding-inline:min(8px,10%)}
 .area{color:#888;font-size:11px}td.closed{background:#f3d9d9;color:#8b1a1a}td.special{background:#fff3cd}td.unknown{background:#e3e8f5;color:#335}
 td.c3 a{word-break:break-all}td.c1 a{color:#1565c0;text-decoration:underline}.badge{display:inline-block;padding:3px 8px;border-radius:10px;font-size:11px;line-height:1.4}
 .meta{color:#555;font-size:12px;margin:2px 0}.notice{background:#fff3e0;border:1px solid #f0b429;border-radius:6px;padding:5px 9px;font-size:12px;line-height:1.5;color:#5d4037;margin:4px 0}.legend span{padding:2px 7px;border:1px solid #ccc;margin-right:5px;font-size:12px}
@@ -75,6 +77,8 @@ const tw = document.getElementById('twrap');
 const fr = document.getElementById('fadeR');
 const table = tw.querySelector('table');
 const headers = table.rows[0].cells;
+const fixedColumnWidth = 400;
+const minHoursWidth = 72;
 const tableTools = document.getElementById('table-tools');
 const pastButton = document.getElementById('past-dates');
 const pastColumns = document.getElementById('past-date-columns');
@@ -112,14 +116,20 @@ fopen.addEventListener('change',run);
 fregions.forEach(function(c){c.addEventListener('change',run)});
 document.getElementById('qclear').addEventListener('click',function(){q.value='';run();q.focus()});
 
+function visibleFixedWidth() {
+  return headers[0].getBoundingClientRect().width
+    + headers[1].getBoundingClientRect().width + headers[2].getBoundingClientRect().width;
+}
+
 function scrollToDate(index) {
   const bounds = tw.getBoundingClientRect();
   tw.scrollLeft += headers[index + 3].getBoundingClientRect().left - bounds.left
-    - tw.clientLeft - headers[0].getBoundingClientRect().width - 20;
+    - tw.clientLeft - visibleFixedWidth();
 }
 
 function minimumScale() {
-  const naturalWidth = table.getBoundingClientRect().width / tableScale;
+  const datesWidth = table.getBoundingClientRect().width - visibleFixedWidth();
+  const naturalWidth = fixedColumnWidth + datesWidth / tableScale;
   // Cell borders can round up to a whole pixel at small zoom levels.
   const visibleColumns = headers.length - (showPast ? 0 : pastCount);
   return Math.min(1, (tw.clientWidth - visibleColumns - 1) / naturalWidth);
@@ -128,6 +138,14 @@ function minimumScale() {
 function setTableScale(scale) {
   tableScale = scale;
   table.style.zoom = scale;
+  sizeFixedColumns();
+}
+
+function sizeFixedColumns() {
+  if (!tw.clientWidth) return;
+  // Keep part of the dates visible when the fixed columns are zoomed in.
+  const widthRatio = Math.min(1, (tw.clientWidth - minHoursWidth) / (fixedColumnWidth * tableScale));
+  table.style.setProperty('--fixed-column-unit', 10 * widthRatio + 'px');
 }
 
 function updateDateColumns() {
@@ -148,6 +166,7 @@ function updateDateColumns() {
   fdate.disabled = !hasVisibleDates;
   run();
   if (hasVisibleDates) {
+    sizeFixedColumns();
     if (fdate.value !== '') scrollToDate(Number(fdate.value));
     else if (hiddenCount) scrollToDate(hiddenCount);
     else tw.scrollLeft = 0;
@@ -189,15 +208,12 @@ tw.addEventListener('touchstart', function(event) {
   if (event.cancelable) event.preventDefault();
 
   const position = pinchPosition(event.touches);
-  const nameWidth = table.querySelector('th.c1').getBoundingClientRect().width / tableScale;
   pinch = {
     distance: position.distance || 1,
     scale: tableScale,
     minScale: minimumScale(),
-    x: (tw.scrollLeft + position.x) / tableScale,
-    y: (tw.scrollTop + position.y) / tableScale,
-    // Leave room for the hours beside the fixed shop name on narrow screens.
-    maxScale: Math.max(1, Math.min(1.6, (tw.clientWidth - 64) / nameWidth))
+    x: (tw.scrollLeft + Math.max(0, position.x - visibleFixedWidth())) / tableScale,
+    y: (tw.scrollTop + position.y) / tableScale
   };
 }, {passive: false});
 
@@ -207,8 +223,8 @@ tw.addEventListener('touchmove', function(event) {
 
   const position = pinchPosition(event.touches);
   const scale = pinch.scale * position.distance / pinch.distance;
-  setTableScale(Math.max(pinch.minScale, Math.min(pinch.maxScale, scale)));
-  tw.scrollLeft = pinch.x * tableScale - position.x;
+  setTableScale(Math.max(pinch.minScale, Math.min(1.6, scale)));
+  tw.scrollLeft = pinch.x * tableScale - Math.max(0, position.x - visibleFixedWidth());
   tw.scrollTop = pinch.y * tableScale - position.y;
 }, {passive: false});
 
@@ -222,7 +238,10 @@ function fade() {
   fr.style.opacity = tw.scrollLeft <= 24 && tw.scrollWidth > tw.clientWidth ? '1' : '0';
 }
 tw.addEventListener('scroll', fade, {passive: true});
-window.addEventListener('resize', fade);
+window.addEventListener('resize', function() {
+  sizeFixedColumns();
+  fade();
+});
 if (window.matchMedia('(max-width: 767px) and (any-pointer: coarse)').matches) {
   setTableScale(0.55);
 }
