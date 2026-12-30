@@ -1016,7 +1016,7 @@
     const shop = findShop(id);
     if (!shop || !Number.isFinite(Number(shop.lat)) || !Number.isFinite(Number(shop.lng))) return;
     const categoryColor = getMapLayerMarkerColor(shop);
-    const marker = L.circleMarker([Number(shop.lat), Number(shop.lng)], {
+    const marker = createShopMapMarker(shop, [Number(shop.lat), Number(shop.lng)], {
       radius: String(selectedMapShopId) === String(shop.id) ? 11 : ADAPTIVE_MAP_UI ? 8 : 9,
       color: state.mapColorMode === 'visit' ? '#25211f' : '#ffffff',
       weight: String(selectedMapShopId) === String(shop.id) ? 4 : 2,
@@ -1037,7 +1037,7 @@
       if (markers?.[shop.id]) return;
       const position = [Number(shop.lat), Number(shop.lng)];
       if (!position.every(Number.isFinite)) return;
-      const marker = L.circleMarker(position, {
+      const marker = createShopMapMarker(shop, position, {
         radius: String(state.activeShopId) === String(shop.id) ? 11 : ADAPTIVE_MAP_UI ? 8 : 9,
         color: state.mapColorMode === 'visit' ? '#25211f' : '#ffffff',
         weight: String(state.activeShopId) === String(shop.id) ? 4 : 2,
@@ -2444,14 +2444,17 @@
   }
 
   function syncSelectedShopIndicator(shopId) {
-    if (!isMapUiA() || !map || typeof L === 'undefined') {
+    const canShowIndicator = isMapUiA() && map && typeof L !== 'undefined';
+    const shop = canShowIndicator ? findShop(shopId) : null;
+    const showStar = usesChibayaStar(shop);
+    if (!canShowIndicator || showStar) {
       if (selectedShopIndicator) {
         selectedShopIndicator.remove();
         selectedShopIndicator = null;
       }
+      if (showStar) syncMapShopLabels();
       return;
     }
-    const shop = findShop(shopId);
     if (!shop || !Number.isFinite(Number(shop.lat)) || !Number.isFinite(Number(shop.lng))) return;
     ensureMapShopLabelPane();
     const position = [Number(shop.lat), Number(shop.lng)];

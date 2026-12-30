@@ -15818,9 +15818,35 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
       });
     }
 
+    let chibayaStarMarker;
+
+    function usesChibayaStar(shop) {
+      return window.WEB_MAP_DISCOVERY && shop?.id === 'chibaya';
+    }
+
+    function createShopMapMarker(shop, position, options) {
+      if (!usesChibayaStar(shop)) return L.circleMarker(position, options);
+
+      chibayaStarMarker ??= L.CircleMarker.extend({
+        _updatePath() {
+          // Draw in layer pixels so the star keeps its size at every zoom level.
+          const { x, y } = this._point;
+          const radius = this.getRadius() + 2;
+          const points = Array.from({ length: 10 }, (_, index) => {
+            const angle = index * Math.PI / 5 - Math.PI / 2;
+            const length = index % 2 === 0 ? radius : radius * 0.45;
+            return `${x + Math.cos(angle) * length},${y + Math.sin(angle) * length}`;
+          });
+          this.getElement().setAttribute('d', `M${points.join('L')}Z`);
+        }
+      });
+      return new chibayaStarMarker(position, options);
+    }
+
     function setMapMarkerSelected(marker, isSelected) {
       const useDiscoverySelectionLayer = document.documentElement.dataset.mapUi === 'a';
-      const useMarkerSelectionStyle = isSelected && !useDiscoverySelectionLayer;
+      const isStar = chibayaStarMarker && marker instanceof chibayaStarMarker;
+      const useMarkerSelectionStyle = isSelected && (!useDiscoverySelectionLayer || isStar);
       const useVisitColorMode = document.getElementById('map-a-root')?.dataset.mapColorMode === 'visit';
       marker.setRadius(useMarkerSelectionStyle ? 13 : window.ANDROID_MAP_DISCOVERY ? 8 : 9);
       marker.setStyle({
@@ -17223,7 +17249,7 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
           </div>
         </div>`;
         
-        const marker = L.circleMarker([shop.lat, shop.lng], {
+        const marker = createShopMapMarker(shop, [shop.lat, shop.lng], {
           radius: selectedMapShopId === shop.id ? 11 : window.ANDROID_MAP_DISCOVERY ? 8 : 9,
           color: '#ffffff',
           weight: selectedMapShopId === shop.id ? 4 : 2,
@@ -20868,7 +20894,7 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
           maxZoom: 19
         }).addTo(publicShopMiniMap);
       }
-      L.circleMarker([lat, lng], {
+      createShopMapMarker(shop, [lat, lng], {
         radius: 8,
         color: '#ffffff',
         weight: 3,
@@ -26026,7 +26052,7 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
       document.head.append(style);
     }
   </script>
-  <script src="map-discovery-v2.js?v=20261210-list-entry"></script>
+  <script src="map-discovery-v2.js?v=20261230-chibaya-star"></script>
 
 <script src="photo-navigation.js?v=20261201-mode-guide"></script>
 
