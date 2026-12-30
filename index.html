@@ -2256,6 +2256,10 @@
       box-shadow: 0 2px 8px rgba(0,0,0,.08);
     }
 
+    .chibaya-star-marker {
+      stroke: #343d51;
+    }
+
     .leaflet-bar a {
       background: rgba(255,255,255,0.78) !important;
       backdrop-filter: blur(10px) !important;
@@ -15824,6 +15828,10 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
       return window.WEB_MAP_DISCOVERY && shop?.id === 'chibaya';
     }
 
+    function getShopMapMarkerFill(shop, categoryColor) {
+      return usesChibayaStar(shop) ? '#facc15' : categoryColor;
+    }
+
     function createShopMapMarker(shop, position, options) {
       if (!usesChibayaStar(shop)) return L.circleMarker(position, options);
 
@@ -15840,7 +15848,7 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
           this.getElement().setAttribute('d', `M${points.join('L')}Z`);
         }
       });
-      return new chibayaStarMarker(position, options);
+      return new chibayaStarMarker(position, { ...options, className: 'chibaya-star-marker' });
     }
 
     function setMapMarkerSelected(marker, isSelected) {
@@ -17153,7 +17161,7 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
         const visitData = visits[shop.id];
         const isVisited = visitData?.logs?.length > 0;
         const isWantToGo = !!visitData?.wantToGo;
-        const categoryColor = getMapCategoryColor(shop.category);
+        const categoryColor = getShopMapMarkerFill(shop, getMapCategoryColor(shop.category));
 
         // 状態リングは系統カラーと分離して重ねる（両方の状態も同時表示可能）
         const halos = [];
@@ -20898,7 +20906,7 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
         radius: 8,
         color: '#ffffff',
         weight: 3,
-        fillColor: getMapCategoryColor(shop.category),
+        fillColor: getShopMapMarkerFill(shop, getMapCategoryColor(shop.category)),
         fillOpacity: 1
       }).addTo(publicShopMiniMap);
       requestAnimationFrame(() => publicShopMiniMap?.invalidateSize(false));
@@ -26052,7 +26060,7 @@ html.ios-native-glass .bottom-nav .nearby-btn { background:transparent !importan
       document.head.append(style);
     }
   </script>
-  <script src="map-discovery-v2.js?v=20261230-chibaya-star"></script>
+  <script src="map-discovery-v2.js?v=20261230-chibaya-yellow"></script>
 
 <script src="photo-navigation.js?v=20261201-mode-guide"></script>
 

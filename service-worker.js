@@ -1,11 +1,11 @@
-const CACHE_NAME = 'iekei-ramen-map-chibaya-star-v1';
+const CACHE_NAME = 'iekei-ramen-map-chibaya-yellow-v1';
 // APP_SHELL のクエリは index.html が実際に読み込むものと一致させること。
 const APP_SHELL = [
   '/',
   '/manifest.json',
   '/shops-bootstrap.bin',
   '/map-discovery-v2.css?v=20261225-web-light',
-  '/map-discovery-v2.js?v=20261230-chibaya-star',
+  '/map-discovery-v2.js?v=20261230-chibaya-yellow',
   '/ios-map-discovery.css?v=20261227-x-map-chrome',
   '/ios-map-discovery.js?v=20261227-x-map-chrome',
   '/photo-navigation.js?v=20261201-mode-guide'

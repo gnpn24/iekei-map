@@ -3134,7 +3134,10 @@
     if (state.mapColorMode === 'visit') {
       return visits?.[shop?.id]?.logs?.length ? MAP_VISITED_COLOR : '#ffffff';
     }
-    return typeof getMapCategoryColor === 'function' ? getMapCategoryColor(shop?.category, shop?.sourceType) : '#64748b';
+    const categoryColor = typeof getMapCategoryColor === 'function'
+      ? getMapCategoryColor(shop?.category, shop?.sourceType)
+      : '#64748b';
+    return getShopMapMarkerFill(shop, categoryColor);
   }
 
   function applyMapLayerMarkerStyles() {
